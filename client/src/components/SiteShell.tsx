@@ -552,9 +552,14 @@ export function SiteFooter() {
   );
 }
 
+// A full document already starts at the browser-selected scroll position.
+let hasMountedFrame = false;
+
 export function SiteFrame({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   useEffect(() => {
+    const resetScroll = hasMountedFrame;
+    hasMountedFrame = true;
     const card = document.getElementById(window.location.hash.slice(1));
     if (card?.matches(".sj-gallery-card h3[id]")) {
       card.scrollIntoView({ behavior: "instant", block: "start" });
@@ -562,7 +567,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       return;
     }
     if (window.location.hash && document.getElementById(window.location.hash.slice(1))) return;
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (resetScroll) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [location]);
 
   return (
@@ -592,24 +597,18 @@ export function Reveal({ children, className = "" }: { children: ReactNode; clas
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (!window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.classList.add("is-visible");
-      return;
-    }
-    if (el.getBoundingClientRect().top <= window.innerHeight) return;
-    el.classList.add("is-waiting");
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          el.classList.add("is-visible");
-          obs.disconnect();
-        }
-      },
-      { threshold: 0, rootMargin: "100px 0px" },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
+    if (!el || !window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Observe first, then animate only blocks that were initially below the viewport.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        el.classList.add("is-visible");
+        observer.disconnect();
+      } else if (entry.boundingClientRect.top > 0) {
+        el.classList.add("is-waiting");
+      }
+    }, { rootMargin: "100px 0px" });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   return (

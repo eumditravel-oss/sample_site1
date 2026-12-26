@@ -20,6 +20,7 @@ const types = {
   html: "text/html; charset=utf-8",
   js: "text/javascript",
   css: "text/css",
+  avif: "image/avif",
   webp: "image/webp",
   woff2: "font/woff2",
   jpg: "image/jpeg",
@@ -506,8 +507,22 @@ try {
     await p.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     assert.ok(await trigger.evaluate((el) => el === document.activeElement));
+    // Check the restored keyboard path before re-opening with a pointer.
+    await trigger.press("Enter");
+    await dialog.waitFor();
+    assert.ok(await close.evaluate((el) => el === document.activeElement), route + " keyboard reopen");
+    await close.click();
+    await dialog.waitFor({ state: "detached" });
+    assert.ok(await trigger.evaluate((el) => el === document.activeElement), route + " close restores focus");
+    await waitFrames(p);
     await trigger.click();
-    await dialog.locator('a[href$="/consultation/"]').click();
+    await dialog.waitFor();
+    assert.ok(await close.evaluate((el) => el === document.activeElement), route + " pointer reopen");
+    const consult = dialog.locator('a[href$="/consultation/"]');
+    await consult.scrollIntoViewIfNeeded();
+    await visibleInViewport(consult);
+    await visibleInViewport(close);
+    await consult.click();
     await p.waitForURL(base + formPath);
     assert.ok((await p.locator(route ? "#sj-title" : "#sj-worktype").inputValue()).length > 0);
   }
