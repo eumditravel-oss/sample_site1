@@ -1,10 +1,11 @@
+import { DetailDialog } from "@/components/DetailDialog";
 import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
 import { useConsultationDraft } from "@/context/ConsultationDraft";
 import { techArchiveItems, type TechArchiveItem } from "@/data/civilData";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { assetPath } from "@/lib/assets";
-import { ArrowRight, CheckCircle2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { FieldImage } from "@/components/FieldImage";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { useState } from "react";
 import { Link } from "wouter";
 
 const categories: Array<"전체" | TechArchiveItem["category"]> = [
@@ -29,15 +30,6 @@ export default function Gallery() {
       ? techArchiveItems
       : techArchiveItems.filter((item) => item.category === selectedCat);
 
-  useEffect(() => {
-    if (!activeItem) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveItem(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [activeItem]);
-
   return (
     <SiteFrame>
       <SubPageBanner
@@ -58,17 +50,16 @@ export default function Gallery() {
               <em>현장 품질 검측 기준</em>
             </h2>
             <p>
-              아래 아카이브는 각 공종에서 하자를 예방하고 내구성을 높이기 위해 당사가 적용하는 핵심 기술 기준입니다. 발주처 공개 동의가 완료된 실제 준공 현장 사진은 순차적으로 추가 등재됩니다.
+              공종별 검토 항목을 설명하는 자료입니다. 사진은 이해를 돕기 위한 예시이며 실제 현장에 적용할 기준은 설계도서와 현장 여건에 따라 달라집니다.
             </p>
           </Reveal>
 
-          <div className="sj-filter-tabs" role="tablist" aria-label="공종별 기술 분류">
+          <div className="sj-filter-tabs" role="group" aria-label="공종별 기술 분류">
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
-                role="tab"
-                aria-selected={selectedCat === cat}
+                aria-pressed={selectedCat === cat}
                 className={selectedCat === cat ? "is-active" : ""}
                 onClick={() => setSelectedCat(cat)}
               >
@@ -81,8 +72,8 @@ export default function Gallery() {
             {filtered.map((item) => (
               <Reveal key={item.id} className="sj-gallery-card">
                 <div className="sj-gallery-card__img">
-                  <img
-                    src={assetPath(item.image)}
+                  <FieldImage
+                    src={item.image}
                     alt={`${item.title} (${item.subtitle})`}
                     loading="lazy"
                     decoding="async"
@@ -91,7 +82,7 @@ export default function Gallery() {
                 </div>
                 <div className="sj-gallery-card__body">
                   <small>{item.subtitle}</small>
-                  <h3>{item.title}</h3>
+                  <h3 id={item.id} tabIndex={-1}>{item.title}</h3>
                   <p>{item.description}</p>
                   <ul>
                     {item.specList.map((spec) => (
@@ -104,7 +95,7 @@ export default function Gallery() {
                   <button
                     type="button"
                     className="sj-gallery-card__btn sj-js-only"
-                    onClick={() => setActiveItem(item)}
+                    onClick={event => { event.currentTarget.focus({ preventScroll: true }); setActiveItem(item); }}
                   >
                     상세 기준 확대 보기 <ArrowRight size={14} />
                   </button>
@@ -116,27 +107,12 @@ export default function Gallery() {
       </SubLayout>
 
       {activeItem && (
-        <div
-          className="sj-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="sj-tech-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveItem(null);
-          }}
-        >
-          <div className="sj-modal">
+        <DetailDialog titleId="sj-tech-modal-title" caption={activeItem.subtitle} onClose={() => setActiveItem(null)}>
             <div className="sj-modal__media">
-              <img src={assetPath(activeItem.image)} alt={`${activeItem.title} 시공 검측 기준`} decoding="async" />
+              <FieldImage loading="eager" src={activeItem.image} alt={`${activeItem.title} 시공 검측 기준`} decoding="async" />
               <span>{activeItem.category}</span>
             </div>
             <div className="sj-modal__body">
-              <div className="sj-modal__top">
-                <span>{activeItem.subtitle}</span>
-                <button type="button" onClick={() => setActiveItem(null)} aria-label="상세 창 닫기">
-                  <X size={20} />
-                </button>
-              </div>
               <h2 id="sj-tech-modal-title">{activeItem.title}</h2>
               <p>{activeItem.description}</p>
               <div className="sj-modal__box">
@@ -159,12 +135,11 @@ export default function Gallery() {
                     setActiveItem(null);
                   }}
                 >
-                  유사 현장 상담 신청하기 <ArrowRight size={16} />
+                  유사 현장 상담 작성하기 <ArrowRight size={16} />
                 </Link>
               </div>
             </div>
-          </div>
-        </div>
+        </DetailDialog>
       )}
     </SiteFrame>
   );

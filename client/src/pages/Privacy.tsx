@@ -1,11 +1,15 @@
+import { PolicyPreview } from "@/components/PolicyPreview";
 import { SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
-import { company } from "@/config/company";
+import { company, policiesApproved } from "@/config/company";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ShieldCheck } from "lucide-react";
 
 export default function Privacy() {
-  usePageMeta("개인정보처리방침", "개인정보 보호법 제30조에 따른 선진건설(주) 웹사이트 개인정보처리방침 법정 고시");
+  usePageMeta("개인정보처리방침", "문의 초안과 개인정보 처리 안내");
+  return policiesApproved && company.policyEffectiveDate && company.retentionNotice ? <ApprovedText /> : <PolicyPreview index={0} />;
+}
 
+function ApprovedText() {
   return (
     <SiteFrame>
       <SubPageBanner
@@ -60,15 +64,14 @@ export default function Privacy() {
               ① 본 웹사이트는 별도의 회원제나 데이터베이스(DB) 서버를 운영하지 않으며, 온라인상담 화면에 입력하신 내용은 웹사이트 서버나 브라우저 영구저장소(localStorage 등)에 저장되지 않습니다.
             </p>
             <p>
-              ② 이용자가 본인의 이메일 프로그램을 통해 회사 수신처로 직접 발송한 상담 메일은 <strong>상담 및 견적 안내 목적 달성 시(또는 접수일로부터 최대 1년 이내 상담 종료 시)까지 보유 후 지체 없이 파기</strong>합니다. 단, 정식 공사 계약 체결로 이어지거나 관계 법령에 의해 보존할 필요가 있는 경우에는 법정 보존기간 동안 보관합니다.
+              ② {company.retentionNotice}
             </p>
           </section>
 
           <section className="sj-legal__clause">
             <h2>제3조 (처리하는 개인정보의 항목 및 수집 방법)</h2>
             <div className="sj-table-wrap">
-              <table className="sj-spec-table">
-                <caption>처리하는 개인정보 항목 및 수집 방법</caption>
+              <table className="sj-spec-table" aria-label="처리하는 개인정보 항목 및 수집 방법">
                 <thead>
                   <tr>
                     <th scope="col">구분</th>
@@ -124,7 +127,7 @@ export default function Privacy() {
           <section className="sj-legal__clause">
             <h2>제8조 (개인정보의 안전성 확보조치)</h2>
             <ul>
-              <li><strong>무서버(Zero-Storage) 설계:</strong> 웹사이트 서버 내 고객 DB 미보관으로 웹 취약점을 통한 개인정보 유출 위험 원천 차단</li>
+              <li><strong>무서버(Zero-Storage) 설계:</strong> 웹사이트 서버 내 고객 DB 미보관으로 양식 입력값의 서버 저장 방지</li>
               <li><strong>암호화 통신:</strong> 웹사이트 전 구간 HTTPS(SSL/TLS) 암호화 전송 적용</li>
               <li><strong>접근 통제:</strong> 공식 상담 이메일 계정의 담당자 외 접근 제한 및 주기적 보안 점검</li>
             </ul>
@@ -140,8 +143,7 @@ export default function Privacy() {
           <section className="sj-legal__clause">
             <h2>제10조 (개인정보 보호책임자 및 담당부서)</h2>
             <div className="sj-table-wrap">
-              <table className="sj-spec-table">
-                <caption>개인정보 보호책임자 안내</caption>
+              <table className="sj-spec-table" aria-label="개인정보 보호책임자 안내">
                 <tbody>
                   <tr>
                     <th scope="row">개인정보 보호책임자</th>

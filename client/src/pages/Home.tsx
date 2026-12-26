@@ -1,8 +1,11 @@
+import { DetailDialog } from "@/components/DetailDialog";
+import { validateDraft } from "@/lib/draft";
+import { company } from "@/config/company";
 import { Reveal, SiteFrame } from "@/components/SiteShell";
 import { useConsultationDraft } from "@/context/ConsultationDraft";
 import { civilScopes, seonjinNotices, techArchiveItems, type CivilScopeItem } from "@/data/civilData";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { assetPath } from "@/lib/assets";
+import { FieldImage, usePlaybackPreference, usePreparedSlides } from "@/components/FieldImage";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,7 +18,6 @@ import {
   Ruler,
   Send,
   ShieldCheck,
-  X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
@@ -65,8 +67,8 @@ const workflowSteps = [
   {
     step: "STEP 01",
     en: "INQUIRY",
-    title: "온라인·유선 상담 접수",
-    desc: "현장 위치, 필요 공정, 개략 수량과 희망 일정을 남겨주시면 검토를 시작합니다.",
+    title: "현장 문의 준비",
+    desc: "현장 위치, 공정, 수량과 희망 일정을 정리해 이메일 초안을 작성합니다.",
     href: "/consultation",
   },
   {
@@ -108,40 +110,31 @@ export default function Home() {
   const [, setLocation] = useLocation();
   const { draft, setDraft } = useConsultationDraft();
   const [slideIdx, setSlideIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const { paused, setPaused, visible } = usePlaybackPreference();
   const [modalScope, setModalScope] = useState<CivilScopeItem | null>(null);
-  const [quickNotice, setQuickNotice] = useState("");
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const archiveTrackRef = useRef<HTMLDivElement>(null);
 
+  const playing = visible && !paused && !modalScope;
+  const prepared = usePreparedSlides(slideIdx, heroVisuals.length, playing);
   useEffect(() => {
-    if (paused || modalScope) return;
+    if (!playing) return;
     const timer = window.setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % heroVisuals.length);
     }, 5600);
     return () => window.clearInterval(timer);
-  }, [paused, modalScope]);
-
-  useEffect(() => {
-    if (!modalScope) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setModalScope(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [modalScope]);
+  }, [playing]);
 
   const scrollArchive = (dir: number) => {
     const el = archiveTrackRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * 380, behavior: "smooth" });
+    el.scrollBy({ left: dir * ((el.firstElementChild?.clientWidth ?? 360) + 20), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   };
 
   const handleQuickConsult = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!draft.agreed) {
-      setQuickNotice("개인정보 수집·이용 안내 확인에 체크해 주세요.");
-      return;
-    }
+    if (!validateDraft(e.currentTarget)) return;
     setLocation("/consultation");
   };
 
@@ -150,14 +143,14 @@ export default function Home() {
       {/* 1. Split Briefing Hero */}
       <section className="sj-hero" aria-label="메인 시공 브리핑 비주얼">
         <div className="sj-hero__media">
-          {heroVisuals.map((item, idx) => (
-            <img
+          {heroVisuals.map((item, idx) => prepared(idx) && (
+            <FieldImage
+              hero
               key={item.image}
-              src={assetPath(item.image)}
-              alt={`${item.subtitle} — 선진건설(주) 현장 시공 비주얼`}
+              src={item.image}
+              alt=""
               className={idx === slideIdx ? "is-active" : ""}
-              aria-hidden={idx !== slideIdx}
-              fetchPriority={idx === 0 ? "high" : "auto"}
+              fetchPriority={idx === 0 ? "high" : "low"}
               decoding="async"
             />
           ))}
@@ -165,7 +158,7 @@ export default function Home() {
         <div className="sj-hero__overlay" />
 
         <div className="sj-hero__inner">
-          <div className="sj-hero__copy" aria-live="polite">
+          <div className="sj-hero__copy" aria-live={playing ? "off" : "polite"}>
             <span className="sj-hero__kicker">{heroVisuals[slideIdx].kicker}</span>
             <h1>
               기초부터 마감선까지
@@ -179,7 +172,7 @@ export default function Home() {
 
             <div className="sj-hero__actions">
               <Link href="/consultation" className="sj-btn sj-btn--primary">
-                <span>온라인 견적·상담 신청</span>
+                <span>견적·상담 초안 작성</span>
                 <ArrowRight size={17} />
               </Link>
               <Link href="/services/scope" className="sj-btn sj-btn--ghost">
@@ -202,6 +195,7 @@ export default function Home() {
                     type="button"
                     className={idx === slideIdx ? "is-active" : ""}
                     onClick={() => setSlideIdx(idx)}
+                    aria-pressed={idx === slideIdx}
                     aria-label={`${idx + 1}번 비주얼 보기`}
                   />
                 ))}
@@ -221,7 +215,7 @@ export default function Home() {
                 className="sj-hero__pause"
                 onClick={() => setPaused((p) => !p)}
                 aria-pressed={paused}
-                aria-label={paused ? "슬라이드 자동재생 시작" : "슬라이드 자동재생 일시정지"}
+                aria-label={paused ? "슬라이드 자동재생 시작" : "정지 · 슬라이드 자동재생 일시정지"}
               >
                 {paused ? <Play size={14} /> : <Pause size={14} />}
                 <span>{paused ? "재생" : "정지"}</span>
@@ -229,7 +223,7 @@ export default function Home() {
             </div>
           </div>
 
-          <aside className="sj-hero__panel" aria-label="4대 주력 시공분야 빠른 브리핑">
+          <div role="group" className="sj-hero__panel" aria-label="4대 주력 시공분야 빠른 브리핑">
             <div className="sj-hero__panel-head">
               <span>CORE WORK SCOPES</span>
               <strong>주력 시공 공정 브리핑</strong>
@@ -239,7 +233,7 @@ export default function Home() {
                 <li key={scope.slug}>
                   <button
                     type="button"
-                    onClick={() => setModalScope(scope)}
+                    onClick={event => { event.currentTarget.focus({ preventScroll: true }); setModalScope(scope); }}
                     aria-haspopup="dialog"
                   >
                     <b className="sj-hero__panel-num">0{idx + 1}</b>
@@ -253,33 +247,18 @@ export default function Home() {
               ))}
             </ul>
             <p className="sj-hero__panel-foot">각 공정을 선택하면 현장 검측 항목을 바로 확인할 수 있습니다.</p>
-          </aside>
+          </div>
         </div>
       </section>
 
       {/* Hero Scope Detail Modal */}
       {modalScope && (
-        <div
-          className="sj-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="sj-scope-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalScope(null);
-          }}
-        >
-          <div className="sj-modal">
+        <DetailDialog titleId="sj-scope-modal-title" caption={modalScope.category + " · 공정 브리핑"} onClose={() => setModalScope(null)}>
             <div className="sj-modal__media">
-              <img src={assetPath(modalScope.image)} alt={`${modalScope.title} 세부 공정 안내`} decoding="async" />
+              <FieldImage loading="eager" src={modalScope.image} alt={`${modalScope.title} 세부 공정 안내`} decoding="async" />
               <span>{modalScope.code}</span>
             </div>
             <div className="sj-modal__body">
-              <div className="sj-modal__top">
-                <span>{modalScope.category} · 공정 브리핑</span>
-                <button type="button" onClick={() => setModalScope(null)} aria-label="상세 창 닫기">
-                  <X size={20} />
-                </button>
-              </div>
               <h2 id="sj-scope-modal-title">{modalScope.title}</h2>
               <p>{modalScope.summary}</p>
               <div className="sj-modal__box">
@@ -302,15 +281,14 @@ export default function Home() {
                     setModalScope(null);
                   }}
                 >
-                  이 공정으로 상담 신청하기 <ArrowRight size={16} />
+                  이 공정으로 상담 작성하기 <ArrowRight size={16} />
                 </Link>
-                <Link href="/services/scope" className="sj-btn sj-btn--outline" onClick={() => setModalScope(null)}>
-                  전체 공정 범위 보기
+                <Link href={"/services/" + modalScope.slug} className="sj-btn sj-btn--outline" onClick={() => setModalScope(null)}>
+                  공정별 준비 자료 보기
                 </Link>
               </div>
             </div>
-          </div>
-        </div>
+        </DetailDialog>
       )}
 
       {/* 2. Field Execution Standards */}
@@ -327,7 +305,7 @@ export default function Home() {
             </div>
             <div>
               <p>
-                선진건설(주)은 소규모 보수부터 단지 기반 정비까지 모든 현장에 동일한 측량·기초·안전 기준을 적용하여 침하와 하자 없는 결과를 만듭니다.
+                선진건설(주)은 소규모 보수부터 단지 기반 정비까지 모든 현장에 동일한 측량·기초·안전 기준을 적용하여 침하와 하자 발생을 줄이는 데 중점을 둡니다.
               </p>
               <Link href="/company" className="sj-inline-link">
                 회사소개 및 시공 역량 보기 <ArrowRight size={16} />
@@ -363,8 +341,9 @@ export default function Home() {
             {civilScopes.map((scope) => (
               <Reveal key={scope.slug} className="sj-scope-card">
                 <div className="sj-scope-card__img">
-                  <img
-                    src={assetPath(scope.image)}
+                  <FieldImage
+                    sizes="(max-width: 720px) 89vw, (max-width: 1080px) 42vw, 290px"
+                    src={scope.image}
                     alt={`${scope.title} (${scope.shortDesc}) 시공 현장`}
                     loading="lazy"
                     decoding="async"
@@ -380,8 +359,8 @@ export default function Home() {
                       <li key={work}>{work}</li>
                     ))}
                   </ul>
-                  <Link href="/services/scope" className="sj-scope-card__link">
-                    세부 시공 기준 보기 <ChevronRight size={16} />
+                  <Link href={"/services/" + scope.slug} className="sj-scope-card__link">
+                    {scope.category} 견적 준비 자료 <ChevronRight size={16} />
                   </Link>
                 </div>
               </Reveal>
@@ -443,10 +422,10 @@ export default function Home() {
 
           <div className="sj-archive-home__track" ref={archiveTrackRef}>
             {techArchiveItems.map((item) => (
-              <Link href="/gallery" key={item.id} className="sj-tech-card">
+              <Link href={"/gallery#" + item.id} key={item.id} className="sj-tech-card">
                 <div className="sj-tech-card__img">
-                  <img
-                    src={assetPath(item.image)}
+                  <FieldImage
+                    src={item.image}
                     alt={`${item.title} — ${item.subtitle}`}
                     loading="lazy"
                     decoding="async"
@@ -484,10 +463,10 @@ export default function Home() {
               <ul className="sj-desk-notices">
                 {seonjinNotices.map((post) => (
                   <li key={post.id}>
-                    <Link href="/notices">
+                    <Link href={"/notices#" + post.id}>
                       <span className="sj-desk-notices__badge">{post.badge}</span>
                       <strong>{post.title}</strong>
-                      <time>{post.date.slice(5)}</time>
+                      {post.date && <time dateTime={post.date}>{post.date}</time>}
                     </Link>
                   </li>
                 ))}
@@ -499,60 +478,52 @@ export default function Home() {
               <div className="sj-desk-panel__head">
                 <div>
                   <span>QUICK INQUIRY</span>
-                  <h3>간편 온라인 상담 연결</h3>
+                  <h3>간편 상담 초안</h3>
                 </div>
                 <Link href="/consultation">
                   상세양식 <ChevronRight size={16} />
                 </Link>
               </div>
               <p className="sj-desk-panel__desc">
-                기초 항목을 입력하시면 상세 온라인상담 화면으로 자동 연동되어 바로 이메일 초안 또는 복사를 진행할 수 있습니다.
+                입력한 내용은 다음 상담 화면으로 이어집니다. {!company.email && "수신처가 확인되기 전에는 예시 값만 입력해 주세요."}
               </p>
               <form className="sj-quick-form sj-js-only" onSubmit={handleQuickConsult}>
                 <div>
                   <label htmlFor="quick-name">성함 / 업체명 *</label>
                   <input
+                    disabled={!ready}
                     id="quick-name"
                     required
                     placeholder="예: 김선진 / OO관리사무소"
                     value={draft.applicantName}
-                    onChange={(e) => setDraft((p) => ({ ...p, applicantName: e.target.value }))}
+                    onChange={(event) => { const value = event.currentTarget.value; setDraft(p => ({ ...p, applicantName: value })); }}
                   />
                 </div>
                 <div>
                   <label htmlFor="quick-phone">회신 연락처 *</label>
                   <input
+                    disabled={!ready}
                     id="quick-phone"
                     type="tel"
                     required
                     placeholder="연락 가능한 전화번호"
                     value={draft.phone}
-                    onChange={(e) => setDraft((p) => ({ ...p, phone: e.target.value }))}
+                    onChange={(event) => { const value = event.currentTarget.value; setDraft(p => ({ ...p, phone: value })); }}
                   />
                 </div>
                 <div>
                   <label htmlFor="quick-loc">현장 위치 *</label>
                   <input
+                    disabled={!ready}
                     id="quick-loc"
                     required
                     placeholder="시·군·구 또는 현장 주소"
                     value={draft.location}
-                    onChange={(e) => setDraft((p) => ({ ...p, location: e.target.value }))}
+                    onChange={(event) => { const value = event.currentTarget.value; setDraft(p => ({ ...p, location: value })); }}
                   />
                 </div>
-                <label className="sj-quick-form__agree">
-                  <input
-                    type="checkbox"
-                    checked={draft.agreed}
-                    onChange={(e) => {
-                      setQuickNotice("");
-                      setDraft((p) => ({ ...p, agreed: e.target.checked }));
-                    }}
-                  />
-                  <span>[필수] 상담 연결을 위한 개인정보 처리 안내 확인 (서버 미저장)</span>
-                </label>
-                {quickNotice && <p className="sj-quick-form__msg">{quickNotice}</p>}
-                <button type="submit" className="sj-btn sj-btn--primary sj-btn--full">
+                <Link className="sj-inline-link" href="/privacy">개인정보 처리 안내 보기</Link>
+                <button disabled={!ready} type="submit" className="sj-btn sj-btn--primary sj-btn--full">
                   <Send size={15} /> 상세 상담 내용 이어쓰기
                 </button>
               </form>

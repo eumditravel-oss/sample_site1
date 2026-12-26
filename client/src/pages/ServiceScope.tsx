@@ -2,7 +2,7 @@ import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteSh
 import { useConsultationDraft } from "@/context/ConsultationDraft";
 import { civilScopes } from "@/data/civilData";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { assetPath } from "@/lib/assets";
+import { FieldImage } from "@/components/FieldImage";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import { Link } from "wouter";
 
@@ -33,7 +33,7 @@ export default function ServiceScope() {
               <em>4대 전문 시공 영역</em>
             </h2>
             <p>
-              단순 표면 교체가 아니라 원지반 다짐과 배수 연결, 인접 구조물과의 정합성을 함께 검토하여 재하자 없는 시공 범위를 설계합니다.
+              단순 표면 교체가 아니라 원지반 다짐과 배수 연결, 인접 구조물과의 정합성을 함께 검토하여 재발을 줄이기 위한 시공 범위를 검토합니다.
             </p>
           </Reveal>
 
@@ -41,8 +41,8 @@ export default function ServiceScope() {
             {civilScopes.map((scope) => (
               <Reveal key={scope.slug} className="sj-scope-detail">
                 <div className="sj-scope-detail__media">
-                  <img
-                    src={assetPath(scope.image)}
+                  <FieldImage
+                    src={scope.image}
                     alt={`${scope.title} — ${scope.shortDesc}`}
                     loading="lazy"
                     decoding="async"
@@ -90,6 +90,9 @@ export default function ServiceScope() {
                   </div>
 
                   <div className="sj-scope-detail__foot">
+                    <Link href={"/services/" + scope.slug} className="sj-inline-link">
+                      {scope.category} 준비 자료와 문의 예시 <ArrowRight size={15} />
+                    </Link>
                     <Link
                       href="/consultation"
                       className="sj-inline-link"

@@ -1,3 +1,4 @@
+import { guides } from "@/data/guides";
 import { company } from "./company";
 
 /**
@@ -9,28 +10,17 @@ import { company } from "./company";
  * ============================================================================
  */
 export const seoConfig = {
-  // 정식 도메인 연결 시 아래 주소만 변경하면 전체 canonical, sitemap.xml, rss.xml, robots.txt가 일괄 갱신됩니다.
-  siteUrl: "https://eumditravel-oss.github.io/sample_site1/",
+  // Use VITE_SITE_URL to move both the paths and the metadata.
+  siteUrl:
+    (import.meta.env.VITE_SITE_URL || "https://eumditravel-oss.github.io/sample_site1/").replace(/\/+$/, "") + "/",
   siteName: company.name,
   locale: "ko_KR",
   language: "ko",
-  lastModified: "2026-11-17",
   ogImage: "social-preview.jpg",
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogImageAlt: "선진건설(주) — 도로경계·보행포장·우수배수·부대토목 정밀시공 전문기업",
-  defaultKeywords: [
-    "선진건설",
-    "선진건설(주)",
-    "부대토목",
-    "화강경계석시공",
-    "보도블록시공",
-    "투수블록포장",
-    "점자블록시공",
-    "U형측구시공",
-    "배수로정비",
-    "보강토옹벽보수",
-  ],
+  ogImageAlt: "선진건설(주) 공정 안내와 현장 사진 예시",
+  defaultKeywords: [company.name],
   // 검색엔진 웹마스터 도구 소유권 확인 메타태그 코드 (발급받은 content 값만 입력하면 전 페이지 <head>에 자동 삽입)
   verification: {
     naver: null as string | null, // 예: "a1b2c3d4e5f6..." (네이버 서치어드바이저)
@@ -48,141 +38,128 @@ export type SeoPageEntry = {
   heading: string;
   breadcrumb: string;
   indexable: boolean;
-  priority: string;
-  changefreq: "weekly" | "monthly" | "yearly";
 };
 
 export const seoPages: Record<string, SeoPageEntry> = {
   "/": {
-    title: "도시기반·도로경계·보행포장·배수관로 정밀시공 전문기업",
+    title: "도로 경계석·보도블록·배수로 공사 안내",
     description:
-      "기초 측량부터 마감 검측까지 현장 기준을 지키는 도로경계·보행로 정비·우수배수·부대토목 전문건설기업 선진건설(주) 공식 웹사이트입니다.",
+      "경계석 교체, 보도블록 침하 보수, 우수 배수로 정비와 외부시설 유지보수의 작업 범위를 비교하고 공종별 견적 준비 자료를 확인하세요.",
     keywords: ["선진건설", "도로경계석시공", "보행로포장", "우수배수로시공", "단지부대토목"],
     heading: "기초부터 마감선까지 현장 기준을 지키는 정밀 시공",
     breadcrumb: "홈",
     indexable: true,
-    priority: "1.0",
-    changefreq: "weekly",
   },
   "/company": {
-    title: "회사소개 및 시공역량",
+    title: "회사소개와 현장 검토 절차",
     description:
-      "현장 조건을 먼저 실측 진단하고 기초·기층 다짐부터 시방 기준에 맞춰 정밀 시공하는 선진건설(주) 기업 개요와 3대 핵심 역량을 소개합니다.",
+      "선진건설의 시공 분야를 소개하고 측량, 기초 다짐, 포장 마감 등 현장 검토 단계와 사업자 정보의 공개 현황을 안내합니다.",
     keywords: ["선진건설 회사소개", "토목전문건설", "현장실측시공", "기초다짐시공"],
     heading: "회사소개",
     breadcrumb: "회사소개",
     indexable: true,
-    priority: "0.9",
-    changefreq: "monthly",
   },
   "/location": {
-    title: "오시는길 및 현장 출장 실측 안내",
+    title: "사업장 위치 및 현장 방문 안내",
     description:
-      "선진건설(주) 사업장 안내와 공공 가로·아파트 단지·공장·상업시설 등 주요 현장 방문 실측 및 시공 대응 절차를 안내합니다.",
+      "사업장 주소와 방문 가능 시간의 공개 상태, 공동주택·공장·상업시설별 현장 실측 상담에 필요한 준비 자료를 안내합니다.",
     keywords: ["선진건설 오시는길", "현장출장실측", "토목보수상담", "단지보수시공"],
     heading: "오시는길",
     breadcrumb: "오시는길",
     indexable: true,
-    priority: "0.8",
-    changefreq: "monthly",
   },
   "/services/scope": {
-    title: "전문 공정 범위 — 경계·포장·배수·유지보수",
+    title: "경계석·포장·배수로·외부시설 공정 범위",
     description:
-      "화강경계석·도로 연석 시공, 투수·점자블록 보행포장, U형 측구·그레이팅 우수배수, 옹벽·외부기반 유지보수 등 4대 전문 시공 범위를 확인하세요.",
+      "경계석과 연석, 보도블록, 측구와 집수정, 옹벽과 진입로 보수에 쓰이는 자재와 주요 공정을 비교하고 견적에서 별도 협의할 항목을 확인하세요.",
     keywords: ["화강경계석교체", "보도블록보수", "스틸그레이팅시공", "U형측구설치", "아스콘부분보수"],
     heading: "공정 범위",
     breadcrumb: "전문 공정 범위",
     indexable: true,
-    priority: "0.9",
-    changefreq: "monthly",
   },
   "/services/promise": {
-    title: "고객과의 약속 및 현장 안전수칙",
+    title: "공사 견적과 현장 관리 원칙",
     description:
-      "포함·별도 내역의 투명한 사전 안내, 운영 단지 내 보행·차량 통행 안전 5대 수칙, 단계별 마감 검측을 실천하는 선진건설(주) 운영 원칙입니다.",
+      "견적서에서 포함 내역과 추가 협의 항목을 구분하는 방법, 통행이 있는 단지의 작업 전 확인 사항과 마감 검토 절차를 소개합니다.",
     keywords: ["토목견적기준", "현장안전관리", "보행자안전통로", "책임시공원칙"],
     heading: "고객과의 약속",
     breadcrumb: "고객과의 약속",
     indexable: true,
-    priority: "0.8",
-    changefreq: "monthly",
   },
   "/gallery": {
-    title: "기술 및 시공 아카이브",
+    title: "경계석·보행로·측구 시공 기술 가이드",
     description:
-      "화강경계석 선형 유도, 투수블록 보조기층 다짐, 무장애(BF) 점자블록, U형 측구 배수 구배 등 공종별 핵심 시공 디테일과 검측 기준을 소개합니다.",
+      "경계석 선형, 보행로의 단차와 투수블록 기층, 측구와 옹벽 배수, 현장 측량 등 공종별로 살펴볼 항목을 사진 예시와 함께 정리했습니다.",
     keywords: ["경계석시공기준", "투수블록기층다짐", "무장애점자블록", "측구배수구배", "광파기검측"],
     heading: "기술 소개",
     breadcrumb: "기술 소개",
     indexable: true,
-    priority: "0.8",
-    changefreq: "monthly",
   },
   "/notices": {
-    title: "공지사항 및 시공 품질 안내",
+    title: "공사 문의·계절별 준비 안내",
     description:
-      "온라인 견적 문의 준비 사항, 우기·동절기 외부 포장 품질관리 기준, 통행 안전 운영 원칙 등 선진건설(주) 주요 안내 사항을 전합니다.",
+      "사진과 대략적인 수량을 정리하는 방법부터 계절에 따른 일정 협의, 통행 계획, 철거비 등 공사 문의 전에 살펴볼 내용을 검색할 수 있습니다.",
     keywords: ["선진건설 공지사항", "토목시공안내", "동절기포장관리", "견적문의안내"],
     heading: "공지사항",
     breadcrumb: "공지사항",
     indexable: true,
-    priority: "0.7",
-    changefreq: "weekly",
   },
   "/notices/pre-check": {
-    title: "상담 전 확인사항 체크리스트",
+    title: "현장 실측과 공사 견적 준비 체크리스트",
     description:
-      "신속하고 정확한 현장 실측과 견적 검토를 위해 상담 신청 전 확인하면 좋은 현장 위치, 진입폭, 급수·전기 여건 등 자가 체크리스트입니다.",
+      "필요한 공정과 착수 희망 시기, 현장 위치와 사진, 차량 진입 가능 여부를 확인하고 선택한 항목을 상담 초안으로 옮기세요.",
     keywords: ["토목견적체크리스트", "현장실측준비", "보도블록견적문의", "배수로공사문의"],
     heading: "상담 전 확인사항",
     breadcrumb: "상담 전 확인사항",
     indexable: true,
-    priority: "0.7",
-    changefreq: "monthly",
   },
   "/consultation": {
-    title: "온라인 견적·실측 상담 신청",
+    title: "공사 견적 및 실측 문의 초안 작성",
     description:
-      "현장 위치, 필요 공정, 개략 수량과 희망 일정을 정리해 서버 저장 없이 안전하게 문의 초안을 작성하는 선진건설(주) 온라인상담 창구입니다.",
+      "공사 위치, 공정, 착수 희망 시기와 문의 내용을 한 번에 정리하세요. 작성한 내용을 복사하거나 기기의 이메일 앱에서 확인한 뒤 직접 보낼 수 있습니다.",
     keywords: ["선진건설 상담신청", "토목공사견적문의", "경계석견적", "보도블록시공문의"],
     heading: "온라인상담",
     breadcrumb: "온라인상담",
     indexable: true,
-    priority: "0.8",
-    changefreq: "monthly",
   },
   "/privacy": {
     title: "개인정보처리방침",
-    description: "개인정보 보호법 제30조에 따른 선진건설(주) 공식 웹사이트 개인정보처리방침 법정 고시 안내입니다.",
+    description:
+      "문의 초안이 작성되는 위치와 이메일 앱·클립보드로 전달되는 과정, 개인정보 처리방침의 등록 상태를 확인할 수 있습니다.",
     keywords: ["선진건설 개인정보처리방침"],
     heading: "개인정보처리방침",
     breadcrumb: "개인정보처리방침",
     indexable: false,
-    priority: "0.3",
-    changefreq: "yearly",
   },
   "/terms": {
     title: "이용약관",
-    description: "선진건설(주) 공식 웹사이트 이용 조건, 권리·의무 및 책임 기준을 규정한 이용약관 고시입니다.",
+    description: "웹사이트의 공사 안내와 자료를 이용하는 방법 및 정식 이용 조건의 등록 상태를 확인할 수 있습니다.",
     keywords: ["선진건설 이용약관"],
     heading: "이용약관",
     breadcrumb: "이용약관",
     indexable: false,
-    priority: "0.3",
-    changefreq: "yearly",
   },
   "/email-policy": {
     title: "이메일무단수집거부",
-    description: "정보통신망법 제50조의2에 따른 선진건설(주) 웹사이트 이메일 주소 무단수집 거부 공식 고지입니다.",
+    description:
+      "이메일 주소의 무단 수집 거부 안내와 공사 문의에 사용할 이메일 주소의 공개 여부를 확인할 수 있습니다.",
     keywords: ["이메일무단수집거부"],
     heading: "이메일무단수집거부",
     breadcrumb: "이메일무단수집거부",
     indexable: false,
-    priority: "0.3",
-    changefreq: "yearly",
   },
 };
+
+for (const guide of guides) {
+  seoPages["/services/" + guide.slug] = {
+    title: guide.heading,
+    heading: guide.heading,
+    breadcrumb: guide.heading,
+    description: guide.lead,
+    keywords: [guide.heading],
+    indexable: true,
+  };
+}
 
 export const seoAliases: Record<string, string> = {
   "/services": "/services/scope",
@@ -190,9 +167,9 @@ export const seoAliases: Record<string, string> = {
 };
 
 export function seoForPath(path: string) {
-  const normalized = path.replace(/\/+$/, "") || "/";
-  const canonicalPath = seoAliases[normalized] ?? normalized;
-  const page = seoPages[canonicalPath];
+  const normalized = path.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
+  const canonicalPath = Object.hasOwn(seoAliases, normalized) ? seoAliases[normalized] : normalized;
+  const page = Object.hasOwn(seoPages, canonicalPath) ? seoPages[canonicalPath] : null;
   if (!page) return null;
   const isAlias = normalized !== canonicalPath;
   const url = canonicalPath === "/" ? siteUrl : `${siteUrl}${canonicalPath.slice(1)}/`;
@@ -210,7 +187,7 @@ export function seoForPath(path: string) {
     url,
     ogImageUrl,
     robots,
-    keywordString: Array.from(new Set([...page.keywords, ...seoConfig.defaultKeywords])).join(", "),
+    keywordString: [...new Set([company.name, ...page.keywords])].join(", "),
     pageTitle: `${page.title} | ${company.name}`,
   };
 }
@@ -222,87 +199,59 @@ export function indexableRoutes() {
 }
 
 export function structuredData(page: NonNullable<ReturnType<typeof seoForPath>>) {
-  const orgId = `${siteUrl}#organization`;
-  const siteId = `${siteUrl}#website`;
-
-  const orgNode: Record<string, unknown> = {
-    "@type": "GeneralContractor",
-    "@id": orgId,
-    name: company.name,
-    legalName: company.legalName,
-    alternateName: company.nameEn,
-    url: siteUrl,
-    logo: {
-      "@type": "ImageObject",
-      url: `${siteUrl}seonjin-logo.png`,
-    },
-    image: page.ogImageUrl,
-    knowsAbout: [
-      "경계·도로 구조물 시공 (화강경계석·콘크리트 연석)",
-      "보행환경·블록 포장 정비 (투수블록·인터로킹·무장애 점자블록)",
-      "우수·배수로 및 관로 부대토목 (U형 측구·스틸그레이팅·집수정)",
-      "외부 기반시설·옹벽 유지보수",
-    ],
-  };
-
-  if (company.phone) orgNode.telephone = company.phone;
-  if (company.email) orgNode.email = company.email;
-  if (company.ceo) orgNode.founder = company.ceo;
-  if (company.businessNumber) orgNode.taxID = company.businessNumber;
-  if (company.address) {
-    orgNode.address = {
-      "@type": "PostalAddress",
-      streetAddress: company.address,
-      addressCountry: "KR",
-    };
-  }
-
-  const breadcrumbItems: Array<{ "@type": string; position: number; name: string; item: string }> = [
-    {
-      "@type": "ListItem",
-      position: 1,
-      name: "홈",
-      item: siteUrl,
-    },
-  ];
-  if (page.canonicalPath !== "/") {
-    breadcrumbItems.push({
-      "@type": "ListItem",
-      position: 2,
-      name: page.breadcrumb,
-      item: page.url,
+  const siteId = siteUrl + "#website";
+  const orgId = siteUrl + "#organization";
+  const crumbId = page.url + "#breadcrumb";
+  const graph: Record<string, unknown>[] = [];
+  // A trading name in a mock-up does not establish a local business or a publisher.
+  const approved = company.identityVerified && Boolean(company.legalName);
+  if (approved) {
+    graph.push({
+      "@type": company.address ? "GeneralContractor" : "Organization",
+      "@id": orgId,
+      name: company.name,
+      legalName: company.legalName,
+      alternateName: company.nameEn,
+      url: siteUrl,
+      logo: siteUrl + "seonjin-logo.png",
+      image: page.ogImageUrl,
+      ...(company.phone && { telephone: company.phone }),
+      ...(company.email && { email: company.email }),
+      ...(company.address && {
+        address: { "@type": "PostalAddress", streetAddress: company.address, addressCountry: "KR" },
+      }),
     });
   }
-
-  return {
-    "@context": "https://schema.org",
-    "@graph": [
-      orgNode,
-      {
-        "@type": "WebSite",
-        "@id": siteId,
-        name: company.name,
-        alternateName: company.nameEn,
-        url: siteUrl,
-        publisher: { "@id": orgId },
-        inLanguage: "ko-KR",
-      },
-      {
-        "@type": "WebPage",
-        "@id": `${page.url}#webpage`,
-        url: page.url,
-        name: page.pageTitle,
-        description: page.description,
-        isPartOf: { "@id": siteId },
-        about: { "@id": orgId },
-        breadcrumb: { "@id": `${page.url}#breadcrumb` },
-        inLanguage: "ko-KR",
-      },
-      {
-        "@type": "BreadcrumbList",
-        "@id": `${page.url}#breadcrumb`,
-        itemListElement: breadcrumbItems,
-      },
-    ],
-  };
+  graph.push({
+    "@type": "WebSite",
+    "@id": siteId,
+    name: seoConfig.siteName,
+    url: siteUrl,
+    inLanguage: "ko-KR",
+    ...(approved && { publisher: { "@id": orgId } }),
+  });
+  const isHome = page.canonicalPath === "/";
+  const guide = guides.find((item) => "/services/" + item.slug === page.canonicalPath);
+  graph.push({
+    "@type": "WebPage",
+    "@id": page.url + "#webpage",
+    url: page.url,
+    name: page.pageTitle,
+    description: page.description,
+    inLanguage: "ko-KR",
+    isPartOf: { "@id": siteId },
+    ...(approved && { about: { "@id": orgId } }),
+    ...(!isHome && { breadcrumb: { "@id": crumbId } }),
+  });
+  if (!isHome) {
+    const trail = [{ name: "홈", item: siteUrl }];
+    if (guide) trail.push({ name: "공정 범위", item: siteUrl + "services/scope/" });
+    trail.push({ name: page.breadcrumb, item: page.url });
+    graph.push({
+      "@type": "BreadcrumbList",
+      "@id": crumbId,
+      itemListElement: trail.map((entry, i) => ({ "@type": "ListItem", position: i + 1, ...entry })),
+    });
+  }
+  return { "@context": "https://schema.org", "@graph": graph };
 }

@@ -1,10 +1,14 @@
+import { PolicyPreview } from "@/components/PolicyPreview";
 import { SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
-import { company } from "@/config/company";
+import { company, policiesApproved } from "@/config/company";
 import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function Terms() {
-  usePageMeta("이용약관", "선진건설(주) 웹사이트 이용 조건, 권리·의무 및 면책 기준을 규정한 이용약관");
+  usePageMeta("이용약관", "자료 이용과 상담 준비 안내");
+  return policiesApproved && company.policyEffectiveDate ? <ApprovedText /> : <PolicyPreview index={1} />;
+}
 
+function ApprovedText() {
   return (
     <SiteFrame>
       <SubPageBanner

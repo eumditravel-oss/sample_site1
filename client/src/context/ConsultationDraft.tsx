@@ -9,6 +9,10 @@ export type ConsultationDraft = {
   schedule: string;
   message: string;
   agreed: boolean;
+  hasAddress: boolean;
+  hasPhotos: boolean;
+  hasEquipmentAccess: boolean;
+  checklist: string;
 };
 
 const initialDraft: ConsultationDraft = {
@@ -20,6 +24,10 @@ const initialDraft: ConsultationDraft = {
   schedule: "",
   message: "",
   agreed: false,
+  hasAddress: false,
+  hasPhotos: false,
+  hasEquipmentAccess: false,
+  checklist: "",
 };
 
 const ConsultationDraftContext = createContext<{

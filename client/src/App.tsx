@@ -1,9 +1,11 @@
+import { directoryUrl, useDirectoryLocation } from "@/lib/routing";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ConsultationDraftProvider } from "@/context/ConsultationDraft";
 import Company from "@/pages/Company";
 import Consultation from "@/pages/Consultation";
 import EmailPolicy from "@/pages/EmailPolicy";
 import Gallery from "@/pages/Gallery";
+import WorkGuide from "@/pages/WorkGuide";
 import Home from "@/pages/Home";
 import Location from "@/pages/Location";
 import NotFound from "@/pages/NotFound";
@@ -24,6 +26,10 @@ function Routes() {
       <Route path="/services" component={ServiceScope} />
       <Route path="/services/scope" component={ServiceScope} />
       <Route path="/services/promise" component={ServicePromise} />
+      <Route path="/services/curb" component={WorkGuide} />
+      <Route path="/services/paving" component={WorkGuide} />
+      <Route path="/services/drainage" component={WorkGuide} />
+      <Route path="/services/maintenance" component={WorkGuide} />
       <Route path="/gallery" component={Gallery} />
       <Route path="/notices" component={Notices} />
       <Route path="/notices/pre-check" component={PreConsultation} />
@@ -42,7 +48,7 @@ export default function App({ ssrPath }: { ssrPath?: string }) {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   return (
     <ErrorBoundary>
-      <Router base={base} ssrPath={ssrPath}>
+      <Router hook={useDirectoryLocation} hrefs={directoryUrl} base={base} ssrPath={ssrPath}>
         <ConsultationDraftProvider>
           <Routes />
         </ConsultationDraftProvider>

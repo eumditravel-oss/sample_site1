@@ -1,5 +1,6 @@
 import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
 import { seonjinNotices } from "@/data/civilData";
+import { useArticleAnchor } from "@/hooks/useArticleAnchor";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
@@ -10,7 +11,7 @@ export default function Notices() {
     "견적 문의 준비 사항, 계절별 품질관리 기준 및 현장 안전 운영 안내를 전하는 선진건설(주) 게시판",
   );
   const [keyword, setKeyword] = useState("");
-  const [openId, setOpenId] = useState<string>(seonjinNotices[0]?.id ?? "");
+  const [openId, setOpenId] = useArticleAnchor(seonjinNotices);
 
   const filtered = useMemo(() => {
     const q = keyword.trim().toLocaleLowerCase("ko-KR");
@@ -35,11 +36,12 @@ export default function Notices() {
       <SubLayout section="notices">
         <article className="sj-article">
           <Reveal className="sj-board-toolbar">
-            <p>
+            <p role="status">
               {keyword.trim() ? "검색 결과" : "전체 게시물"} <strong>{filtered.length}</strong>건
             </p>
             <form className="sj-board-search sj-js-only" onSubmit={onSearch}>
               <input
+                type="search"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder="제목 또는 안내 키워드를 검색하세요"
@@ -56,23 +58,23 @@ export default function Notices() {
               filtered.map((post, idx) => {
                 const isOpen = openId === post.id;
                 return (
-                  <div key={post.id} className={`sj-notice-item ${isOpen ? "is-open" : ""}`}>
-                    <div className="sj-notice-item__head">
+                  <div id={post.id} key={post.id} className={`sj-notice-item ${isOpen ? "is-open" : ""}`}>
+                    <button
+                      type="button"
+                      className="sj-notice-item__head"
+                      aria-expanded={isOpen}
+                      aria-controls={`sj-notice-panel-${post.id}`}
+                      onClick={() => setOpenId(isOpen ? "" : post.id)}
+                    >
                       <span className="sj-notice-item__num">{String(filtered.length - idx).padStart(2, "0")}</span>
                       <span className="sj-tag">{post.badge}</span>
-                      <button
-                        type="button"
-                        className="sj-notice-item__trigger"
-                        aria-expanded={isOpen}
-                        aria-controls={`sj-notice-panel-${post.id}`}
-                        onClick={() => setOpenId((prev) => (prev === post.id ? "" : post.id))}
-                      >
+                      <span className="sj-notice-item__trigger">
                         <strong>{post.title}</strong>
                         <small>{post.summary}</small>
-                      </button>
-                      <time>{post.date}</time>
+                      </span>
+                      {post.date && <time dateTime={post.date}>{post.date}</time>}
                       <ChevronDown className="sj-notice-item__chevron" size={18} aria-hidden="true" />
-                    </div>
+                    </button>
                     <div id={`sj-notice-panel-${post.id}`} className="sj-notice-item__body" hidden={!isOpen}>
                       {post.body.map((p) => (
                         <p key={p}>{p}</p>

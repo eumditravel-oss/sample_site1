@@ -1,7 +1,7 @@
 import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
-import { company } from "@/config/company";
+import { company, businessDisplayName } from "@/config/company";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { assetPath } from "@/lib/assets";
+import { FieldImage } from "@/components/FieldImage";
 import { ArrowRight, Award, CheckCircle2, Compass, ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
 
@@ -49,8 +49,8 @@ export default function Company() {
 
           <Reveal className="sj-greeting-box">
             <div className="sj-greeting-box__media">
-              <img
-                src={assetPath("seonjin-06.jpg")}
+              <FieldImage
+                src={"seonjin-06.jpg"}
                 alt="광파기로 도로 경계석과 보행로 선형을 정밀 측량하는 현장 기술자"
                 loading="lazy"
                 decoding="async"
@@ -82,34 +82,37 @@ export default function Company() {
               <h3>기업 개요</h3>
             </div>
             <div className="sj-table-wrap">
-              <table className="sj-spec-table">
-                <caption>선진건설(주) 기업 기본 정보</caption>
+              <table className="sj-spec-table" aria-label="선진건설(주) 기업 기본 정보">
                 <tbody>
                   <tr>
                     <th scope="row">상호 (법인명)</th>
-                    <td>{company.legalName} ({company.name})</td>
+                    <td>{businessDisplayName}</td>
+                  </tr>
+                  <tr>
                     <th scope="row">영문 상호</th>
                     <td>{company.nameEn}</td>
                   </tr>
                   <tr>
                     <th scope="row">대표자</th>
-                    <td>{company.ceo ?? "업체 확인 후 고시"}</td>
-                    <th scope="row">사업자등록번호</th>
-                    <td>{company.businessNumber ?? "업체 확인 후 고시"}</td>
+                    <td>{company.ceo ?? "확인 중"}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">사업자<wbr />등록번호</th>
+                    <td>{company.businessNumber ?? "확인 중"}</td>
                   </tr>
                   <tr>
                     <th scope="row">주력 시공분야</th>
-                    <td colSpan={3}>
+                    <td>
                       경계·도로 구조물 시공 / 보행로·투수·점자블록 포장 / 우수·배수로(U형 측구·그레이팅) 정비 / 보강토 옹벽·석축 및 외부시설 유지보수
                     </td>
                   </tr>
                   <tr>
                     <th scope="row">건설업 등록현황</th>
-                    <td colSpan={3}>{company.licenseInfo ?? "보유 전문건설업 등록증 확인 후 고시 예정"}</td>
+                    <td>{company.licenseInfo ?? "등록 정보 확인 중"}</td>
                   </tr>
                   <tr>
                     <th scope="row">사업장 소재지</th>
-                    <td colSpan={3}>{company.address ?? "본사 도로명 주소 확인 후 고시 예정"}</td>
+                    <td>{company.address ?? "주소 확인 중"}</td>
                   </tr>
                 </tbody>
               </table>

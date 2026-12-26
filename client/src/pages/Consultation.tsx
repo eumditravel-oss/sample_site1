@@ -1,3 +1,4 @@
+import { prepareText, validateDraft, openDraft } from "@/lib/draft";
 import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
 import { company } from "@/config/company";
 import { useConsultationDraft, type ConsultationDraft } from "@/context/ConsultationDraft";
@@ -12,6 +13,7 @@ export default function Consultation() {
     "현장 위치, 필요 공정, 희망 일정을 정리해 안전하게 문의 초안을 작성하는 선진건설(주) 온라인상담",
   );
   const { draft, setDraft } = useConsultationDraft();
+  const [fallback, setFallback] = useState(false);
   const [ready, setReady] = useState(false);
   const [feedback, setFeedback] = useState("");
 
@@ -20,54 +22,45 @@ export default function Consultation() {
   }, []);
 
   const updateField =
-    (key: Exclude<keyof ConsultationDraft, "agreed">) =>
+    (key: keyof Pick<ConsultationDraft, "applicantName" | "phone" | "location" | "workType" | "schedule" | "title" | "message">) =>
     (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      setFeedback("");
+      setFallback(false);
       const val = e.currentTarget.value;
       setDraft((prev) => ({ ...prev, [key]: val }));
     };
 
-  const composeText = () =>
-    [
-      `[${company.name} 온라인 견적·상담 신청]`,
-      `성함 / 업체명: ${draft.applicantName}`,
-      `회신 연락처: ${draft.phone}`,
-      `현장 위치: ${draft.location}`,
-      `상담 제목: ${draft.title}`,
-      `희망 공정: ${draft.workType}`,
-      `희망 착수 시기: ${draft.schedule}`,
-      "",
-      "[상세 문의 내용]",
-      draft.message,
-      "",
-      "※ 현장 사진이나 도면 파일이 있으시면 이메일에 함께 첨부해 주세요.",
-    ].join("\n");
+  const text = prepareText("견적·실측 상담", [
+    ["성함 / 업체명", draft.applicantName],
+    ["회신 연락처", draft.phone],
+    ["현장 위치", draft.location],
+    ["상담 제목", draft.title],
+    ["희망 공정", draft.workType],
+    ["희망 착수 시기", draft.schedule],
+    ["상세 문의 내용", draft.message],
+  ]);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!draft.agreed) {
-      setFeedback("개인정보 수집·이용 고지 확인에 체크해 주세요.");
-      return;
-    }
-    const subject = `[시공상담] ${draft.title || draft.workType || "현장 견적 문의"} - ${draft.applicantName}`;
-    const body = composeText();
-    const note = company.email
-      ? ""
-      : "현재 공식 대표 이메일이 등록 준비 중이므로 열린 메일 창에서 수신자 주소를 직접 입력해 주세요. ";
-    setFeedback(`${note}이메일 작성 창에서 내용을 확인하시고 직접 발송해 주세요. 입력 내용은 이 화면에 안전하게 유지됩니다.`);
-    window.location.href = `mailto:${company.email ?? ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!validateDraft(event.currentTarget)) return;
+    if (!draft.agreed) { setFeedback("이메일 초안 작성 전 안내를 확인해 주세요."); return; }
+    const result = openDraft("[시공상담] " + draft.title, text);
+    setFallback(result.fallback);
+    setFeedback(result.note);
   };
 
   const handleCopy = async () => {
-    if (!draft.applicantName.trim() && !draft.location.trim() && !draft.message.trim()) {
-      setFeedback("복사할 상담 내용이 없습니다. 주요 항목을 먼저 작성해 주세요.");
+    if (!text) {
+      setFeedback("복사할 내용이 없습니다. 문의 항목을 하나 이상 입력해 주세요.");
       return;
     }
     try {
-      if (!navigator.clipboard?.writeText) throw new Error("No clipboard");
-      await navigator.clipboard.writeText(composeText());
-      setFeedback("작성하신 상담 내용이 클립보드에 복사되었습니다. 웹메일이나 문자·메신저에 붙여넣어 전달하실 수 있습니다.");
+      await navigator.clipboard.writeText(text);
+      setFallback(false);
+      setFeedback("입력한 내용을 클립보드에 복사했습니다. 받는 사람과 첨부 자료를 확인한 뒤 직접 보내세요.");
     } catch {
-      setFeedback("클립보드 복사를 지원하지 않는 환경입니다. 작성된 텍스트를 직접 선택해 복사해 주세요.");
+      setFallback(true);
+      setFeedback("클립보드 복사에 실패했습니다. 아래 초안을 선택해 직접 복사해 주세요.");
     }
   };
 
@@ -76,7 +69,7 @@ export default function Consultation() {
       <SubPageBanner
         eyebrow="ONLINE CONSULTATION"
         title="온라인상담"
-        description="현장 위치와 필요 공정을 남겨주시면 검토 후 방문 실측 및 견적 기준을 안내해 드립니다."
+        description="현장 위치와 필요한 공정을 정리해 실측 및 견적 문의를 준비하세요."
         crumbs="온라인상담 / 온라인 견적·상담 신청"
         image="/seonjin-01.jpg"
       />
@@ -84,14 +77,14 @@ export default function Consultation() {
       <SubLayout section="consultation">
         <article className="sj-article">
           <Reveal className="sj-article__header">
-            <span className="sj-eyebrow">ZERO-STORAGE SAFE INQUIRY</span>
+            <span className="sj-eyebrow">INQUIRY DRAFT</span>
             <h2>
               현장 여건을 정리해
               <br />
               <em>신속한 견적·실측 검토</em>를 요청하세요.
             </h2>
             <p>
-              고객 정보 보호를 위해 본 양식의 입력값은 웹사이트 서버나 브라우저 저장소(localStorage)에 저장되지 않으며, 제출 시 이용자 기기의 이메일 초안으로만 전달됩니다.
+              이 화면은 문의 초안을 작성하는 곳입니다. 사이트에서 자동 접수되지 않으며, 이메일 앱이나 웹메일에서 직접 보내야 합니다. 새로고침하면 작성 중인 내용은 사라집니다.
             </p>
           </Reveal>
 
@@ -102,6 +95,7 @@ export default function Consultation() {
           </noscript>
 
           <form className="sj-consult-form" onSubmit={handleSubmit}>
+            {!company.email && <p className="draft-status">수신 이메일 확인 중 · 실제 개인정보 입력은 수신처가 확인된 뒤에 해 주세요.</p>}
             <div className="sj-consult-form__grid">
               <div>
                 <label htmlFor="sj-name">성함 / 업체(단지)명 *</label>
@@ -123,6 +117,7 @@ export default function Consultation() {
                   id="sj-phone"
                   name="phone"
                   type="tel"
+                  maxLength={25}
                   required
                   disabled={!ready}
                   autoComplete="tel"
@@ -205,6 +200,7 @@ export default function Consultation() {
                   id="sj-message"
                   name="message"
                   rows={6}
+                  maxLength={4000}
                   required
                   disabled={!ready}
                   placeholder="대략적인 작업 길이(m)나 면적(㎡), 파손 상태, 장비 진입 가능 여부 등을 적어주시면 더욱 정확한 안내가 가능합니다."
@@ -214,15 +210,14 @@ export default function Consultation() {
               </div>
             </div>
 
-            {/* 법정 4대 고지사항 요약 */}
-            <div className="sj-consent-panel" aria-label="개인정보 수집 및 이용 법정 고지사항">
+            {/* 저장 및 발송 방식 안내 */}
+            <div className="sj-consent-panel" aria-label="문의 작성과 발송 안내">
               <div className="sj-consent-panel__title">
                 <ShieldCheck size={17} aria-hidden="true" />
-                <strong>개인정보 수집·이용 안내 (개인정보 보호법 제15조 제2항 필수 고지)</strong>
+                <strong>문의 작성과 개인정보 처리 안내</strong>
               </div>
               <div className="sj-table-wrap">
-                <table className="sj-spec-table">
-                  <caption>온라인상담 개인정보 수집·이용 고지</caption>
+                <table className="sj-spec-table" aria-label="온라인상담 개인정보 수집·이용 고지">
                   <tbody>
                     <tr>
                       <th scope="row">수집·이용 목적</th>
@@ -230,15 +225,15 @@ export default function Consultation() {
                     </tr>
                     <tr>
                       <th scope="row">수집 항목</th>
-                      <td>성함(업체명), 연락처, 현장 위치, 상담 제목·내용 및 이메일 발신 시 발신자 메일 주소</td>
+                      <td>성함·업체명, 연락처, 위치, 희망 공정과 일정, 제목·내용, 이메일 발송 시 발신 주소</td>
                     </tr>
                     <tr>
                       <th scope="row">보유 및 이용기간</th>
-                      <td>웹사이트 서버 미저장 / 이메일 수신 건은 상담 종료 후 지체 없이 파기 (법령 보존 대상 예외)</td>
+                      <td>양식은 사이트 서버에 저장되지 않습니다. {company.retentionNotice ?? "이메일 수신처의 보관·삭제 기준은 확인 중입니다."}</td>
                     </tr>
                     <tr>
-                      <th scope="row">동의 거부권 안내</th>
-                      <td>동의를 거부할 권리가 있으며, 미동의 시 온라인 이메일 상담 초안 생성이 제한됩니다.</td>
+                      <th scope="row">선택 안내</th>
+                      <td>안내를 확인하지 않으면 이메일 초안이 열리지 않습니다. 작성한 내용은 직접 복사할 수 있습니다.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -258,10 +253,10 @@ export default function Consultation() {
                 />
                 <div>
                   <label htmlFor="sj-agree">
-                    [필수] 위 개인정보 수집·이용 고지 사항을 확인하였으며 이에 동의합니다.
+                    [필수] 개인정보 처리 안내를 확인했습니다. 이메일 초안은 수신자 확인 후 직접 발송합니다.
                   </label>
                   <Link href="/privacy">
-                    개인정보처리방침 전문 보기 <ArrowUpRight size={14} />
+                    개인정보 처리 안내 보기 <ArrowUpRight size={14} />
                   </Link>
                 </div>
               </div>
@@ -269,7 +264,7 @@ export default function Consultation() {
 
             {!company.email && (
               <p className="sj-consult-form__info">
-                <Mail size={16} /> 현재 대표 수신 이메일이 확정 준비 중입니다. 이메일 작성 창에서 수신 주소를 직접 입력하시거나 아래 [상담 내용 복사] 버튼을 함께 활용해 주세요.
+                <Mail size={16} /> 메일 앱이 열리면 확인된 수신 주소를 직접 입력해 주세요. 웹메일에서는 ‘상담 내용 복사’를 이용하세요.
               </p>
             )}
 
@@ -278,7 +273,7 @@ export default function Consultation() {
                 <Send size={16} /> 이메일 상담 초안 열기
               </button>
               <button type="button" className="sj-btn sj-btn--outline" disabled={!ready} onClick={handleCopy}>
-                <Copy size={16} /> 상담 내용 클립보드 복사
+                <Copy size={16} /> 상담 내용 복사
               </button>
             </div>
 
@@ -287,6 +282,10 @@ export default function Consultation() {
                 {feedback}
               </output>
             )}
+            {fallback && <div className="draft-fallback is-wide">
+              <label htmlFor="draft-text">복사용 문의 초안</label>
+              <textarea readOnly id="draft-text" value={text} rows={8} onFocus={event => event.currentTarget.select()} />
+            </div>}
           </form>
         </article>
       </SubLayout>

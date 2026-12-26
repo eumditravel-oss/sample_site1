@@ -1,11 +1,15 @@
+import { PolicyPreview } from "@/components/PolicyPreview";
 import { SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
-import { company } from "@/config/company";
+import { company, policiesApproved } from "@/config/company";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { MailWarning } from "lucide-react";
 
 export default function EmailPolicy() {
-  usePageMeta("이메일무단수집거부", "정보통신망법 제50조의2에 따른 선진건설(주) 웹사이트 이메일 주소 무단수집 거부 고지");
+  usePageMeta("이메일무단수집거부", "이메일 주소 사용 안내");
+  return policiesApproved && company.policyEffectiveDate ? <ApprovedText /> : <PolicyPreview index={2} />;
+}
 
+function ApprovedText() {
   return (
     <SiteFrame>
       <SubPageBanner

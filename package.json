@@ -11,7 +11,9 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "node scripts/verify-source.mjs",
-    "seo:audit": "node scripts/audit-seo.mjs"
+    "seo:audit": "node scripts/audit-seo.mjs",
+    "launch:check": "node scripts/check-launch.mjs",
+    "test:browser": "node scripts/verify-site.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

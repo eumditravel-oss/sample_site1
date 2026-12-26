@@ -54,7 +54,7 @@ export default function Location() {
                 <MapPin size={28} />
                 <div>
                   <strong>{company.name}</strong>
-                  <span>공식 주소지 확인 후 지도 연동 예정</span>
+                  <span>{company.address ?? "주소 확인 중 · 방문 전 위치를 확인해 주세요."}</span>
                 </div>
               </div>
             </div>
@@ -65,13 +65,13 @@ export default function Location() {
                   <dt>
                     <MapPin size={17} /> 사업장 소재지
                   </dt>
-                  <dd>{company.address ?? "공식 도로명 주소 확인 후 고시 예정 (임의 주소 미표기 원칙)"}</dd>
+                  <dd>{company.address ?? "주소 확인 중"}</dd>
                 </div>
                 <div>
                   <dt>
                     <Phone size={17} /> 대표 연락처
                   </dt>
-                  <dd>{company.phone ?? "대표 전화번호 확인 후 고시 예정"}</dd>
+                  <dd>{company.phone ? <a href={"tel:" + company.phone.replace(/[^+\d]/g, "")}>{company.phone}</a> : "전화번호 확인 중"}</dd>
                 </div>
                 <div>
                   <dt>

@@ -1,6 +1,8 @@
-import { company } from "@/config/company";
-import { SeoInspector } from "@/components/SeoInspector";
+import { moveDialogFocus } from "@/lib/dialogFocus";
+import { company, businessDisplayName } from "@/config/company";
+import { InspectorLoader } from "@/components/InspectorLoader";
 import { assetPath } from "@/lib/assets";
+import { FieldImage } from "@/components/FieldImage";
 import {
   ArrowRight,
   ArrowUp,
@@ -62,7 +64,7 @@ export const navGroups = [
     label: "온라인상담",
     summary: "현장 조건 정리 및 견적·실측 문의",
     href: "/consultation",
-    links: [{ label: "온라인 견적·상담 신청", href: "/consultation" }],
+    links: [{ label: "온라인 견적·상담 작성", href: "/consultation" }],
   },
 ] as const;
 
@@ -77,7 +79,7 @@ const subMap: Record<SubSectionKey, { title: string; en: string; items: Readonly
     title: "온라인상담",
     en: "CONSULTATION",
     items: [
-      { label: "온라인 견적·상담 신청", href: "/consultation" },
+      { label: "온라인 견적·상담 작성", href: "/consultation" },
       { label: "상담 전 확인사항", href: "/notices/pre-check" },
     ],
   },
@@ -94,10 +96,10 @@ const subMap: Record<SubSectionKey, { title: string; en: string; items: Readonly
 
 const normalizePath = (p: string) => p.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
 
-export function BrandLogo({ inverse = false }: { inverse?: boolean }) {
+export function BrandLogo({ inverse = false, lazy = false }: { inverse?: boolean; lazy?: boolean }) {
   return (
     <Link href="/" className="sj-brand" aria-label={`${company.name} 홈으로 이동`}>
-      <img src={assetPath(inverse ? "seonjin-logo-white.png" : "seonjin-logo.png")} alt={`${company.name} 로고`} />
+      <img loading={lazy ? "lazy" : "eager"} width={842} height={214} src={assetPath(inverse ? "seonjin-logo-white.png" : "seonjin-logo.png")} alt={`${company.name} 로고`} />
     </Link>
   );
 }
@@ -111,10 +113,17 @@ export function SiteHeader() {
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
+  useEffect(() => {
+    const desktop = matchMedia("(min-width: 1081px)");
+    const reset = () => { if (desktop.matches) setMobileOpen(false); };
+    desktop.addEventListener("change", reset);
+    return () => desktop.removeEventListener("change", reset);
+  }, []);
+
   const normLoc = normalizePath(location);
   const isGroupActive = (group: (typeof navGroups)[number]) =>
     group.links.some((link) => normLoc === normalizePath(link.href)) ||
-    (group.key === "services" && normLoc === "/services") ||
+    (group.key === "services" && (normLoc === "/services" || normLoc.startsWith("/services/"))) ||
     (group.key === "consultation" && normLoc.startsWith("/consultation"));
 
   useEffect(() => {
@@ -143,28 +152,13 @@ export function SiteHeader() {
     document.body.style.overflow = "hidden";
     closeBtnRef.current?.focus({ preventScroll: true });
 
-    const getFocusable = () =>
-      Array.from(
-        menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
-      ).filter((el) => el.getClientRects().length > 0);
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
         setMobileOpen(false);
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const items = getFocusable();
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !menu.contains(document.activeElement))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || !menu.contains(document.activeElement))) {
-        e.preventDefault();
-        first.focus();
+      } else if (event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        moveDialogFocus(menu, event.shiftKey);
       }
     };
 
@@ -220,7 +214,7 @@ export function SiteHeader() {
                   <Link
                     href={group.href}
                     className={isGroupActive(group) ? "is-active" : ""}
-                    aria-current={isGroupActive(group) ? "page" : undefined}
+                    aria-current={normLoc === group.href ? "page" : isGroupActive(group) ? "location" : undefined}
                     onFocus={() => setActiveIndex(idx)}
                   >
                     <span>{group.label}</span>
@@ -239,9 +233,10 @@ export function SiteHeader() {
                 ref={menuBtnRef}
                 type="button"
                 className="sj-mobile-trigger sj-js-only"
+                aria-haspopup="dialog"
                 aria-label="전체 메뉴 열기"
                 aria-expanded={mobileOpen}
-                aria-controls="sj-mobile-drawer"
+                aria-controls={mobileOpen ? "sj-mobile-drawer" : undefined}
                 onClick={() => setMobileOpen(true)}
               >
                 <Menu size={24} />
@@ -249,7 +244,7 @@ export function SiteHeader() {
             </div>
           </div>
 
-          <div className={`sj-megamenu ${activeIndex !== null ? "is-open" : ""}`} aria-hidden={activeIndex === null}>
+          <div className={`sj-megamenu ${activeIndex !== null ? "is-open" : ""}`} inert={activeIndex === null} aria-hidden={activeIndex === null}>
             <div className="sj-megamenu__inner">
               <div className="sj-megamenu__intro">
                 <span>SEONJIN CIVIL ENGINEERING</span>
@@ -280,7 +275,7 @@ export function SiteHeader() {
         </div>
       </header>
 
-      {typeof document !== "undefined" &&
+      {mobileOpen &&
         createPortal(
           <div
             id="sj-mobile-drawer"
@@ -292,7 +287,9 @@ export function SiteHeader() {
             tabIndex={-1}
             hidden={!mobileOpen}
           >
-            <div className="sj-mobile-drawer__top">
+            <div className="sj-mobile-drawer__top" onClick={event => {
+              if ((event.target as HTMLElement).closest("a")) setMobileOpen(false);
+            }}>
               <BrandLogo inverse />
               <button ref={closeBtnRef} type="button" onClick={() => setMobileOpen(false)} aria-label="전체 메뉴 닫기">
                 <X size={25} />
@@ -314,7 +311,7 @@ export function SiteHeader() {
                   </div>
                   <div className="sj-mobile-drawer__links">
                     {group.links.map((link) => (
-                      <Link key={link.href} href={link.href}>
+                      <Link key={link.href} href={link.href} aria-current={normLoc === normalizePath(link.href) ? "page" : undefined}>
                         {link.label} <ChevronRight size={14} />
                       </Link>
                     ))}
@@ -348,7 +345,8 @@ export function SubPageBanner({
   image: string;
 }) {
   return (
-    <section className="sj-sub-banner" style={{ backgroundImage: `url(${assetPath(image)})` }}>
+    <section className="sj-sub-banner">
+      <FieldImage className="sj-banner-photo" src={image} sizes="100vw" loading="eager" fetchPriority="high" alt="" />
       <div className="sj-sub-banner__veil" />
       <div className="sj-sub-banner__inner">
         <p className="sj-sub-banner__crumbs">
@@ -378,7 +376,7 @@ export function SubLayout({ section, children }: { section: SubSectionKey; child
           {group.items.map((item) => {
             const active =
               normLoc === normalizePath(item.href) ||
-              (item.href === "/services/scope" && normLoc === "/services") ||
+              (item.href === "/services/scope" && (normLoc === "/services" || (normLoc.startsWith("/services/") && normLoc !== "/services/promise"))) ||
               (item.href === "/consultation" && normLoc === "/consultation/list");
             return (
               <Link key={item.href} href={item.href} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}>
@@ -400,7 +398,7 @@ export function SubLayout({ section, children }: { section: SubSectionKey; child
             </div>
             <div>
               <dt>운영시간</dt>
-              <dd>평일 08:30 – 18:00</dd>
+              <dd>{company.hours}</dd>
             </div>
           </dl>
           <Link href="/consultation" className="sj-lnb__help-btn">
@@ -419,14 +417,20 @@ export function SubLayout({ section, children }: { section: SubSectionKey; child
 
 export function FloatingQuickBar() {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  function dismiss() { setOpen(false); trigger.current?.focus({ preventScroll: true }); }
+  useEffect(() => { if (open) close.current?.focus({ preventScroll: true }); }, [open]);
 
   return (
-    <aside className={`sj-floating sj-js-only ${open ? "is-open" : ""}`} aria-label="빠른 상담 도구">
+    <aside className={`sj-floating sj-js-only ${open ? "is-open" : ""}`} aria-label="빠른 상담 도구"
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}
+      onKeyDown={event => { if (event.key === "Escape" && open) dismiss(); }}>
       {open && (
         <div className="sj-floating__panel" role="dialog" aria-label="상담 연결 안내">
           <div className="sj-floating__panel-head">
             <span>QUICK GUIDE</span>
-            <button type="button" onClick={() => setOpen(false)} aria-label="상담 안내 닫기">
+            <button ref={close} type="button" onClick={dismiss} aria-label="상담 안내 닫기">
               <X size={16} />
             </button>
           </div>
@@ -450,6 +454,7 @@ export function FloatingQuickBar() {
       <div className="sj-floating__bar">
         <button
           type="button"
+          ref={trigger}
           className="sj-floating__toggle"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
@@ -483,8 +488,8 @@ export function SiteFooter() {
           <button
             type="button"
             className="sj-footer__top-btn sj-js-only"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            aria-label="페이지 맨 위로 이동"
+            onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}
+            aria-label="TOP · 맨 위로 이동"
           >
             <ArrowUp size={16} />
             <span>TOP</span>
@@ -494,43 +499,43 @@ export function SiteFooter() {
 
       <div className="sj-footer__body">
         <div className="sj-footer__brand-col">
-          <BrandLogo inverse />
+          <BrandLogo inverse lazy />
           <p className="sj-footer__en">{company.nameEn}</p>
           <p className="sj-footer__slogan">도로경계 · 보행포장 · 우수배수 · 외부기반 정밀시공 전문기업</p>
         </div>
 
         <div className="sj-footer__info-col">
-          <dl className="sj-footer__ledger" aria-label="사업자 법적 고시 정보">
+          <dl className="sj-footer__ledger" aria-label="기업 기본 정보">
             <div>
               <dt>상호(법인명)</dt>
-              <dd>{company.legalName} ({company.name})</dd>
+              <dd>{businessDisplayName}</dd>
             </div>
-            <div>
+            {company.identityVerified && <div>
               <dt>대표자</dt>
-              <dd>{company.ceo ?? "업체 확인 후 고시"}</dd>
-            </div>
-            <div>
+              <dd>{company.ceo ?? "확인 중"}</dd>
+            </div>}
+            {company.identityVerified && <div>
               <dt>사업자등록번호</dt>
-              <dd>{company.businessNumber ?? "업체 확인 후 고시"}</dd>
-            </div>
-            <div>
+              <dd>{company.businessNumber ?? "확인 중"}</dd>
+            </div>}
+            {company.licenseInfo && <div>
               <dt>건설업 등록</dt>
-              <dd>{company.licenseInfo ?? "보유 전문건설업 면허 확인 후 고시"}</dd>
-            </div>
+              <dd>{company.licenseInfo}</dd>
+            </div>}
             <div>
               <dt>사업장 소재지</dt>
-              <dd>{company.address ?? "도로명 주소 확인 후 고시 예정"}</dd>
+              <dd>{company.address ?? "주소 확인 중"}</dd>
             </div>
             <div>
               <dt>대표연락처 / 이메일</dt>
               <dd>
-                전화: {company.phone ?? "등록 준비 중"} · 이메일: {company.email ?? "등록 준비 중"}
+                {company.phone ? <a href={"tel:" + company.phone.replace(/[^+\d]/g, "")}>{company.phone}</a> : "전화번호 확인 중"} · {company.email ? <a href={"mailto:" + company.email}>{company.email}</a> : "이메일 확인 중"}
               </dd>
             </div>
           </dl>
           <div className="sj-footer__copy">
             <small>{company.copyright}</small>
-            <span>※ 미확정 사업자 식별정보 및 연락처는 임의 표기하지 않으며, 공식 서류 확인 후 즉시 반영됩니다.</span>
+            {(!company.identityVerified || !company.contentApproved || !company.mediaApproved) && <span>업체 확인용 시안입니다. 상호·사진·시공 범위 및 연락처는 검토 중입니다.</span>}
           </div>
         </div>
 
@@ -550,6 +555,13 @@ export function SiteFooter() {
 export function SiteFrame({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   useEffect(() => {
+    const card = document.getElementById(window.location.hash.slice(1));
+    if (card?.matches(".sj-gallery-card h3[id]")) {
+      card.scrollIntoView({ behavior: "instant", block: "start" });
+      card.focus({ preventScroll: true });
+      return;
+    }
+    if (window.location.hash && document.getElementById(window.location.hash.slice(1))) return;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [location]);
 
@@ -566,12 +578,12 @@ export function SiteFrame({ children }: { children: ReactNode }) {
           <Link href="/privacy">개인정보처리방침</Link>
         </nav>
       </noscript>
-      <main id="main-content" className="sj-main">
+      <main id="main-content" tabIndex={-1} className="sj-main">
         {children}
       </main>
       <SiteFooter />
       <FloatingQuickBar />
-      <SeoInspector />
+      <InspectorLoader />
     </div>
   );
 }
@@ -581,10 +593,12 @@ export function Reveal({ children, className = "" }: { children: ReactNode; clas
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!window.IntersectionObserver) {
+    if (!window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       el.classList.add("is-visible");
       return;
     }
+    if (el.getBoundingClientRect().top <= window.innerHeight) return;
+    el.classList.add("is-waiting");
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -592,7 +606,7 @@ export function Reveal({ children, className = "" }: { children: ReactNode; clas
           obs.disconnect();
         }
       },
-      { threshold: 0.12 },
+      { threshold: 0, rootMargin: "100px 0px" },
     );
     obs.observe(el);
     return () => obs.disconnect();
