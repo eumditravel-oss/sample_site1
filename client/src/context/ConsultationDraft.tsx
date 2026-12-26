@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useLocation } from "wouter";
+import { createContext, useContext, useEffect, useRef, useState, type RefObject, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
 export type ConsultationDraft = {
   applicantName: string;
@@ -15,7 +16,7 @@ export type ConsultationDraft = {
   checklist: string;
 };
 
-const initialDraft: ConsultationDraft = {
+export const initialDraft: ConsultationDraft = {
   applicantName: "",
   phone: "",
   location: "",
@@ -32,12 +33,19 @@ const initialDraft: ConsultationDraft = {
 
 const ConsultationDraftContext = createContext<{
   draft: ConsultationDraft;
+  scrollPosition: RefObject<number | null>;
   setDraft: Dispatch<SetStateAction<ConsultationDraft>>;
 } | null>(null);
 
 export function ConsultationDraftProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState<ConsultationDraft>(initialDraft);
-  return <ConsultationDraftContext.Provider value={{ draft, setDraft }}>{children}</ConsultationDraftContext.Provider>;
+  const scrollPosition = useRef<number | null>(null);
+  const [location] = useLocation();
+  useEffect(() => {
+    const route = location.replace(/\/+$/, "");
+    if (route !== "/consultation" && route !== "/privacy") scrollPosition.current = null;
+  }, [location]);
+  return <ConsultationDraftContext.Provider value={{ draft, setDraft, scrollPosition }}>{children}</ConsultationDraftContext.Provider>;
 }
 
 export function useConsultationDraft() {

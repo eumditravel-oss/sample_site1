@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
 import { seonjinNotices } from "@/data/civilData";
 import { useArticleAnchor } from "@/hooks/useArticleAnchor";
@@ -11,7 +12,7 @@ export default function Notices() {
     "견적 문의 준비 사항, 계절별 품질관리 기준 및 현장 안전 운영 안내를 전하는 선진건설(주) 게시판",
   );
   const [keyword, setKeyword] = useState("");
-  const [openId, setOpenId] = useArticleAnchor(seonjinNotices);
+  const [openId, setOpenId, ready] = useArticleAnchor(seonjinNotices);
 
   const filtered = useMemo(() => {
     const q = keyword.trim().toLocaleLowerCase("ko-KR");
@@ -62,7 +63,8 @@ export default function Notices() {
                     <button
                       type="button"
                       className="sj-notice-item__head"
-                      aria-expanded={isOpen}
+                      disabled={!ready}
+                      aria-expanded={ready ? isOpen : undefined}
                       aria-controls={`sj-notice-panel-${post.id}`}
                       onClick={() => setOpenId(isOpen ? "" : post.id)}
                     >
@@ -79,6 +81,9 @@ export default function Notices() {
                       {post.body.map((p) => (
                         <p key={p}>{p}</p>
                       ))}
+                      <Link className="reading-link" href={"/notices/" + post.slug} aria-label={post.title + " 본문과 확인 목록 보기"}>
+                        본문과 확인 목록 보기 <span aria-hidden="true">→</span>
+                      </Link>
                     </div>
                   </div>
                 );

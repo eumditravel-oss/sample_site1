@@ -131,7 +131,7 @@ export default function Gallery() {
                   href="/consultation"
                   className="sj-btn sj-btn--primary"
                   onClick={() => {
-                    setDraft((prev) => ({ ...prev, title: `${activeItem.title} 관련 상담 문의` }));
+                    setDraft((prev) => ({ ...prev, title: prev.title || `${activeItem.title} 관련 상담 문의` }));
                     setActiveItem(null);
                   }}
                 >

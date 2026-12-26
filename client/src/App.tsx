@@ -1,3 +1,4 @@
+import Reading from "@/pages/Reading";
 import { directoryUrl, useDirectoryLocation } from "@/lib/routing";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ConsultationDraftProvider } from "@/context/ConsultationDraft";
@@ -32,6 +33,11 @@ function Routes() {
       <Route path="/services/maintenance" component={WorkGuide} />
       <Route path="/gallery" component={Gallery} />
       <Route path="/notices" component={Notices} />
+      <Route path="/notices/site-measurement" component={Reading} />
+      <Route path="/notices/weather-schedule" component={Reading} />
+      <Route path="/notices/access-routes" component={Reading} />
+      <Route path="/notices/compare-estimates" component={Reading} />
+      <Route path="/notices/send-inquiry" component={Reading} />
       <Route path="/notices/pre-check" component={PreConsultation} />
       <Route path="/consultation" component={Consultation} />
       <Route path="/consultation/list" component={Consultation} />

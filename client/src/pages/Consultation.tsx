@@ -1,10 +1,11 @@
+import { DraftTools, useReturnToDraft } from "@/components/DraftTools";
 import { prepareText, validateDraft, openDraft } from "@/lib/draft";
 import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
 import { company } from "@/config/company";
-import { useConsultationDraft, type ConsultationDraft } from "@/context/ConsultationDraft";
+import { initialDraft, useConsultationDraft, type ConsultationDraft } from "@/context/ConsultationDraft";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ArrowUpRight, Copy, Mail, Send, ShieldCheck } from "lucide-react";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "wouter";
 
 export default function Consultation() {
@@ -12,7 +13,8 @@ export default function Consultation() {
     "온라인 견적·상담 신청",
     "현장 위치, 필요 공정, 희망 일정을 정리해 안전하게 문의 초안을 작성하는 선진건설(주) 온라인상담",
   );
-  const { draft, setDraft } = useConsultationDraft();
+  const { draft, setDraft, scrollPosition } = useConsultationDraft();
+  const copyVersion = useRef(0);
   const [fallback, setFallback] = useState(false);
   const [ready, setReady] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -21,9 +23,12 @@ export default function Consultation() {
     setReady(true);
   }, []);
 
+  useReturnToDraft(scrollPosition);
+
   const updateField =
     (key: keyof Pick<ConsultationDraft, "applicantName" | "phone" | "location" | "workType" | "schedule" | "title" | "message">) =>
     (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      ++copyVersion.current;
       setFeedback("");
       setFallback(false);
       const val = e.currentTarget.value;
@@ -42,6 +47,7 @@ export default function Consultation() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    ++copyVersion.current;
     if (!validateDraft(event.currentTarget)) return;
     if (!draft.agreed) { setFeedback("이메일 초안 작성 전 안내를 확인해 주세요."); return; }
     const result = openDraft("[시공상담] " + draft.title, text);
@@ -54,11 +60,14 @@ export default function Consultation() {
       setFeedback("복사할 내용이 없습니다. 문의 항목을 하나 이상 입력해 주세요.");
       return;
     }
+    const version = ++copyVersion.current;
     try {
       await navigator.clipboard.writeText(text);
+      if (version !== copyVersion.current) return;
       setFallback(false);
       setFeedback("입력한 내용을 클립보드에 복사했습니다. 받는 사람과 첨부 자료를 확인한 뒤 직접 보내세요.");
     } catch {
+      if (version !== copyVersion.current) return;
       setFallback(true);
       setFeedback("클립보드 복사에 실패했습니다. 아래 초안을 선택해 직접 복사해 주세요.");
     }
@@ -198,6 +207,7 @@ export default function Consultation() {
                 <label htmlFor="sj-message">상세 문의 내용 *</label>
                 <textarea
                   id="sj-message"
+                  aria-describedby="draft-count"
                   name="message"
                   rows={6}
                   maxLength={4000}
@@ -207,6 +217,9 @@ export default function Consultation() {
                   value={draft.message}
                   onChange={updateField("message")}
                 />
+                <span id="draft-count" className={draft.message.length >= 3800 ? "draft-count is-long" : "draft-count"}>
+                  {draft.message.length.toLocaleString("ko-KR")} / 4,000자
+                </span>
               </div>
             </div>
 
@@ -255,7 +268,9 @@ export default function Consultation() {
                   <label htmlFor="sj-agree">
                     [필수] 개인정보 처리 안내를 확인했습니다. 이메일 초안은 수신자 확인 후 직접 발송합니다.
                   </label>
-                  <Link href="/privacy">
+                  <Link id="draft-privacy" href="/privacy" onClick={(event) => {
+                    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) scrollPosition.current = window.scrollY;
+                  }}>
                     개인정보 처리 안내 보기 <ArrowUpRight size={14} />
                   </Link>
                 </div>
@@ -277,6 +292,16 @@ export default function Consultation() {
               </button>
             </div>
 
+            <DraftTools
+              text={ready ? text : ""}
+              hasData={ready && Object.values(draft).some(Boolean)}
+              announce={note => { ++copyVersion.current; setFeedback(note); }}
+              onClear={() => {
+                setDraft(initialDraft);
+                setFallback(false);
+                scrollPosition.current = null;
+              }}
+            />
             {feedback && (
               <output className="sj-consult-form__output" aria-live="polite">
                 {feedback}

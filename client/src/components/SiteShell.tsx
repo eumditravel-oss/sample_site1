@@ -115,7 +115,7 @@ export function SiteHeader() {
 
   useEffect(() => {
     const desktop = matchMedia("(min-width: 1081px)");
-    const reset = () => { if (desktop.matches) setMobileOpen(false); };
+    const reset = () => { if (desktop.matches) setMobileOpen(false); else setActiveIndex(null); };
     desktop.addEventListener("change", reset);
     return () => desktop.removeEventListener("change", reset);
   }, []);
@@ -124,6 +124,7 @@ export function SiteHeader() {
   const isGroupActive = (group: (typeof navGroups)[number]) =>
     group.links.some((link) => normLoc === normalizePath(link.href)) ||
     (group.key === "services" && (normLoc === "/services" || normLoc.startsWith("/services/"))) ||
+    (group.key === "notices" && normLoc.startsWith("/notices/")) ||
     (group.key === "consultation" && normLoc.startsWith("/consultation"));
 
   useEffect(() => {
@@ -132,12 +133,17 @@ export function SiteHeader() {
   }, [location]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveIndex(null);
+    if (activeIndex === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (headerRef.current?.querySelector(".sj-megamenu")?.contains(document.activeElement)) {
+        headerRef.current.querySelectorAll<HTMLAnchorElement>(".sj-gnb__item > a")[activeIndex]?.focus({ preventScroll: true });
+      }
+      setActiveIndex(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [activeIndex]);
 
   useLayoutEffect(() => {
     if (!mobileOpen) return;
@@ -177,7 +183,9 @@ export function SiteHeader() {
       <header
         className="sj-header-wrap"
         ref={headerRef}
-        onMouseLeave={() => setActiveIndex(null)}
+        onMouseLeave={() => {
+          if (!headerRef.current?.querySelector(".sj-megamenu")?.contains(document.activeElement)) setActiveIndex(null);
+        }}
         onBlur={(e) => {
           if (!headerRef.current?.contains(e.relatedTarget as Node | null)) setActiveIndex(null);
         }}
@@ -215,7 +223,17 @@ export function SiteHeader() {
                     href={group.href}
                     className={isGroupActive(group) ? "is-active" : ""}
                     aria-current={normLoc === group.href ? "page" : isGroupActive(group) ? "location" : undefined}
+                    aria-controls="sj-megamenu"
+                    aria-expanded={activeIndex === idx}
                     onFocus={() => setActiveIndex(idx)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "ArrowDown") return;
+                      event.preventDefault();
+                      setActiveIndex(idx);
+                      requestAnimationFrame(() => {
+                        headerRef.current?.querySelectorAll(".sj-megamenu__col")[idx]?.querySelector("a")?.focus();
+                      });
+                    }}
                   >
                     <span>{group.label}</span>
                     <ChevronDown size={14} aria-hidden="true" />
@@ -244,7 +262,7 @@ export function SiteHeader() {
             </div>
           </div>
 
-          <div className={`sj-megamenu ${activeIndex !== null ? "is-open" : ""}`} inert={activeIndex === null} aria-hidden={activeIndex === null}>
+          <div id="sj-megamenu" className={`sj-megamenu ${activeIndex !== null ? "is-open" : ""}`} inert={activeIndex === null} aria-hidden={activeIndex === null}>
             <div className="sj-megamenu__inner">
               <div className="sj-megamenu__intro">
                 <span>SEONJIN CIVIL ENGINEERING</span>
@@ -256,7 +274,7 @@ export function SiteHeader() {
               </div>
               <div className="sj-megamenu__columns">
                 {navGroups.map((group, idx) => (
-                  <div key={group.key} className={`sj-megamenu__col ${activeIndex === idx ? "is-highlighted" : ""}`}>
+                  <div key={group.key} onFocus={() => setActiveIndex(idx)} className={`sj-megamenu__col ${activeIndex === idx ? "is-highlighted" : ""}`}>
                     <strong>{group.label}</strong>
                     <ul>
                       {group.links.map((link) => (
@@ -488,7 +506,10 @@ export function SiteFooter() {
           <button
             type="button"
             className="sj-footer__top-btn sj-js-only"
-            onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}
+            onClick={() => {
+              document.querySelector<HTMLAnchorElement>("header .sj-brand")?.focus({ preventScroll: true });
+              window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+            }}
             aria-label="TOP · 맨 위로 이동"
           >
             <ArrowUp size={16} />
@@ -567,7 +588,10 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       return;
     }
     if (window.location.hash && document.getElementById(window.location.hash.slice(1))) return;
-    if (resetScroll) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (resetScroll) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      document.getElementById("main-content")?.focus({ preventScroll: true });
+    }
   }, [location]);
 
   return (

@@ -10,11 +10,16 @@ async function encode() {
     .readdirSync(dir)
     .filter((name) => /^(field|seonjin)-\d+\.jpg$/.test(name))
     .sort();
+  // Keep the original 192 px icon for bookmarks. Small tabs can request a lighter version.
+  await sharp(path.join(dir, "favicon.png"))
+    .resize(48, 48)
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toFile(path.join(dir, "favicon-48.png"));
   const manifest = {};
   for (const file of files) {
     const image = sharp(path.join(dir, file));
     const { width, height } = await image.metadata();
-    const widths = [...new Set([480, 680, 800, 1120, width].filter((x) => x <= width))];
+    const widths = [...new Set([480, 680, 800, 1120, 1440, width].filter((x) => x <= width))];
     manifest[file] = { width, height, widths };
     // Match the centred cover crop on narrow screens without downloading the sides.
     const portrait = Math.min(720, Math.round(height * 0.67));

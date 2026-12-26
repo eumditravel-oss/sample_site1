@@ -1,3 +1,4 @@
+import { seonjinNotices } from "@/data/civilData";
 import { guides } from "@/data/guides";
 import { company } from "./company";
 
@@ -161,6 +162,17 @@ for (const guide of guides) {
   };
 }
 
+for (const post of seonjinNotices) {
+  seoPages["/notices/" + post.slug] = {
+    title: post.title,
+    heading: post.title,
+    breadcrumb: post.title,
+    description: post.summary,
+    keywords: [post.badge, post.checkTitle],
+    indexable: true,
+  };
+}
+
 export const seoAliases: Record<string, string> = {
   "/services": "/services/scope",
   "/consultation/list": "/consultation",
@@ -230,6 +242,7 @@ export function structuredData(page: NonNullable<ReturnType<typeof seoForPath>>)
     inLanguage: "ko-KR",
     ...(approved && { publisher: { "@id": orgId } }),
   });
+  const post = seonjinNotices.find(item => "/notices/" + item.slug === page.canonicalPath);
   const isHome = page.canonicalPath === "/";
   const guide = guides.find((item) => "/services/" + item.slug === page.canonicalPath);
   graph.push({
@@ -241,10 +254,25 @@ export function structuredData(page: NonNullable<ReturnType<typeof seoForPath>>)
     inLanguage: "ko-KR",
     isPartOf: { "@id": siteId },
     ...(approved && { about: { "@id": orgId } }),
+    ...(post && {
+      mainEntity: {
+        "@type": "Article",
+        "@id": page.url + "#article",
+        mainEntityOfPage: { "@id": page.url + "#webpage" },
+        headline: post.title,
+        inLanguage: "ko-KR",
+        articleSection: post.badge,
+        description: post.summary,
+        articleBody: [...post.body, post.checkTitle, ...post.checks].join("\n"),
+        ...(post.date && { datePublished: post.date }),
+        ...(approved && { author: { "@id": orgId } }),
+      },
+    }),
     ...(!isHome && { breadcrumb: { "@id": crumbId } }),
   });
   if (!isHome) {
     const trail = [{ name: "홈", item: siteUrl }];
+    if (post) trail.push({ name: "공지사항", item: siteUrl + "notices/" });
     if (guide) trail.push({ name: "공정 범위", item: siteUrl + "services/scope/" });
     trail.push({ name: page.breadcrumb, item: page.url });
     graph.push({

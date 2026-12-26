@@ -211,11 +211,25 @@ export type NoticePost = {
   date?: string; // Add YYYY-MM-DD only after publication is confirmed.
   summary: string;
   body: string[];
+  slug: string;
+  checkTitle: string;
+  checks: [string, string, string];
+  related: { href: string; label: string };
+  photo: string;
 };
 
 export const seonjinNotices: NoticePost[] = [
   {
     id: "notice-inquiry-guide",
+    slug: "site-measurement",
+    photo: "/seonjin-01.jpg",
+    checkTitle: "실측을 요청할 때 적을 내용",
+    checks: [
+      "현장 위치와 구간의 시작점·끝점을 구분해 적었나요?",
+      "길이나 면적에 단위를 붙이고 어림값을 표시했나요?",
+      "사진을 찍은 방향과 현장에 들어갈 수 있는 시간을 적었나요?",
+    ],
+    related: { href: "/notices/pre-check", label: "상담 전 확인사항" },
     badge: "상담안내",
     title: "현장 실측 전에 무엇을 준비해야 하나요?",
     summary: "현장 위치, 필요한 공정, 작업 길이나 면적과 현장 사진을 준비해 주세요.",
@@ -227,6 +241,15 @@ export const seonjinNotices: NoticePost[] = [
   },
   {
     id: "notice-drainage-season",
+    slug: "weather-schedule",
+    photo: "/seonjin-02.jpg",
+    checkTitle: "일정을 정하기 전에 물어볼 질문",
+    checks: [
+      "날씨에 따라 일정이 바뀌면 누구에게 언제 연락하나요?",
+      "작업을 다시 시작하는 날과 통행을 재개하는 날이 같은가요?",
+      "입주민에게 변경 일정을 알릴 여유가 있나요?",
+    ],
+    related: { href: "/services/drainage", label: "배수로 정비 가이드" },
     badge: "품질기준",
     title: "비나 추위가 예상될 때 확인할 공사 일정",
     summary: "포장과 배수로 공사를 계획할 때 작업 가능일과 통행 재개 시점을 따로 확인하세요.",
@@ -237,6 +260,15 @@ export const seonjinNotices: NoticePost[] = [
   },
   {
     id: "notice-pedestrian-safety",
+    slug: "access-routes",
+    photo: "/seonjin-03.jpg",
+    checkTitle: "현장 안내도에 표시할 항목",
+    checks: [
+      "보행자 출입구와 주차장 진입로가 만나는 지점",
+      "통학·출퇴근 시간에 사람이 몰리는 구간과 시간대",
+      "공사 중에도 출입해야 하는 건물과 관리 담당자 연락 방법",
+    ],
+    related: { href: "/services/paving", label: "보도블록 보수 가이드" },
     badge: "안전관리",
     title: "단지 안에서 공사할 때 협의할 통행 동선",
     summary: "보행로와 주차장 출입구가 겹치는 구간, 출퇴근·등하교 시간을 미리 알려 주세요.",
@@ -247,6 +279,15 @@ export const seonjinNotices: NoticePost[] = [
   },
   {
     id: "notice-scope-boundary",
+    slug: "compare-estimates",
+    photo: "/seonjin-04.jpg",
+    checkTitle: "견적서마다 나란히 적어 볼 항목",
+    checks: [
+      "자재의 규격, 단가와 수량을 계산한 기준",
+      "기존 자재 철거·반출과 주변 포장 복구의 포함 여부",
+      "현장 확인이 더 필요한 항목과 비용을 정할 시점",
+    ],
+    related: { href: "/services/curb", label: "경계석 교체 가이드" },
     badge: "상담안내",
     title: "견적서에서 별도 비용을 확인하는 방법",
     summary: "철거·폐기물 처리·주변 포장 복구가 견적에 포함되는지 같은 기준으로 비교하세요.",
@@ -257,6 +298,15 @@ export const seonjinNotices: NoticePost[] = [
   },
   {
     id: "notice-privacy-compliance",
+    slug: "send-inquiry",
+    photo: "/seonjin-05.jpg",
+    checkTitle: "메일을 보내기 직전에 확인할 사항",
+    checks: [
+      "메일을 받을 주소가 맞는지 별도로 확인했나요?",
+      "본문 끝까지 옮겼는지, 필요한 사진을 첨부했는지 살펴보세요.",
+      "공용 기기에서 사용했다면 초안 파일과 클립보드에 정보가 남아 있는지 확인하세요.",
+    ],
+    related: { href: "/privacy", label: "개인정보 처리 안내" },
     badge: "이용안내",
     title: "온라인상담 초안 작성과 이메일 발송 방법",
     summary: "이메일 앱에서 직접 보내는 방법과 클립보드에 복사해 웹메일로 옮기는 방법을 안내합니다.",

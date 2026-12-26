@@ -493,6 +493,7 @@ export default function Home() {
                   <input
                     disabled={!ready}
                     id="quick-name"
+                    autoComplete="name"
                     required
                     placeholder="예: 김선진 / OO관리사무소"
                     value={draft.applicantName}
@@ -504,6 +505,8 @@ export default function Home() {
                   <input
                     disabled={!ready}
                     id="quick-phone"
+                    maxLength={25}
+                    autoComplete="tel"
                     type="tel"
                     required
                     placeholder="연락 가능한 전화번호"

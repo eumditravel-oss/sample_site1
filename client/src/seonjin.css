@@ -335,6 +335,10 @@ body {
 
 /* Mega Menu */
 .sj-megamenu {
+  max-height: calc(100vh - 124px);
+  max-height: calc(100dvh - 124px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   position: absolute;
   top: 100%;
   right: 0;
@@ -346,7 +350,7 @@ body {
   visibility: hidden;
   pointer-events: none;
   transform: translateY(-6px);
-  transition: opacity var(--sj-fast), transform var(--sj-base), visibility var(--sj-fast);
+  transition: opacity var(--sj-fast), transform var(--sj-base);
 }
 
 .sj-megamenu.is-open {
@@ -451,6 +455,8 @@ body {
 /* Mobile Drawer */
 .sj-mobile-drawer {
   position: fixed;
+  width: 100vw;
+  width: 100dvw;
   height: 100vh;
   height: 100dvh;
   inset: 0;
@@ -3270,7 +3276,7 @@ noscript .sj-notice-callout a { margin-top: 10px; }
   .sj-site *::before,
   .sj-site *::after {
     animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
   .sj-reveal {
