@@ -342,6 +342,7 @@ export default function Home() {
               <Reveal key={scope.slug} className="sj-scope-card">
                 <div className="sj-scope-card__img">
                   <FieldImage
+                    previewFirst
                     sizes="(max-width: 720px) 89vw, (max-width: 1080px) 42vw, 290px"
                     src={scope.image}
                     alt={`${scope.title} (${scope.shortDesc}) 시공 현장`}
@@ -425,6 +426,7 @@ export default function Home() {
               <Link href={"/gallery#" + item.id} key={item.id} className="sj-tech-card">
                 <div className="sj-tech-card__img">
                   <FieldImage
+                    previewFirst
                     src={item.image}
                     alt={`${item.title} — ${item.subtitle}`}
                     loading="lazy"

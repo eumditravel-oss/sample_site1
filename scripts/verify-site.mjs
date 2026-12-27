@@ -363,6 +363,7 @@ try {
     (id) => document.querySelector("#" + id + " button")?.getAttribute("aria-expanded") === "true",
     newsId,
   );
+  await p.waitForFunction((id) => document.activeElement === document.getElementById(id)?.querySelector("button"), newsId);
   await visibleInViewport(newsButton);
   await newsButton.click();
   assert.equal(await newsButton.getAttribute("aria-expanded"), "false");
@@ -372,6 +373,8 @@ try {
     (id) => document.querySelector("#" + id + " button")?.getAttribute("aria-expanded") === "true",
     newsId,
   );
+  await p.waitForFunction((id) => document.activeElement === document.getElementById(id)?.querySelector("button"), newsId);
+  await visibleInViewport(newsButton);
   await go(p);
   const next = p.locator(nextSlide);
   await checkBox(next, "next slide");
@@ -430,6 +433,7 @@ try {
   await p.waitForURL(base + "privacy/");
   await p.goBack();
   await p.waitForURL(base + formPath);
+  await p.waitForFunction(() => document.activeElement?.id === "draft-privacy");
   assert.equal(await p.locator(firstInput).inputValue(), marker);
   assert.ok(
     await p.evaluate(
@@ -447,8 +451,10 @@ try {
   const long = marker + "공사 준비 자료 검토 ".repeat(47);
   await detail.fill(long);
   await form.locator("input[type=checkbox]").check();
+  assert.equal(await form.locator("input[type=tel]").inputValue(), "12");
   await form.locator("button[type=submit]").click();
-  assert.ok(await form.locator("input[type=tel]").evaluate((el) => !el.validity.valid));
+  await p.waitForFunction(() => document.querySelector('main form input[type="tel"]')?.validity.customError);
+  assert.ok(await form.locator("input[type=tel]").evaluate(el => !el.validity.valid && !!el.validationMessage));
   await testDelivery({p, form, base, marker, long, firstInput, formPath});
   assert.equal(await p.evaluate(() => window.testCopies.length), 2, "no copy on submit");
   assert.ok(!urls.some((url) => url.includes(marker)) && !p.url().includes(marker));
@@ -588,6 +594,7 @@ try {
   monitor(legacy);
   await legacy.addInitScript(() => {
     Reflect.deleteProperty(Object, "hasOwn");
+    Reflect.deleteProperty(HTMLImageElement.prototype, "loading");
     Reflect.deleteProperty(HTMLElement.prototype, "inert");
     if (window.HTMLDialogElement) {
       Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
@@ -617,6 +624,15 @@ try {
   await checkNarrow();
   await checkFallback(legacy.locator(menuOpen), legacy.locator(menu));
   await checkFallback(legacy.locator(".sj-hero__panel button").first(), legacy.locator("dialog[open]"));
+  const belowFold = legacy.locator('main img[loading="lazy"]').first();
+  assert.ok((await belowFold.getAttribute("src"))?.endsWith("-480.webp"), "Small offscreen fallback");
+  assert.equal(await belowFold.getAttribute("srcset"), null);
+  await belowFold.scrollIntoViewIfNeeded();
+  await legacy.waitForFunction(() => {
+    const image = document.querySelector('main img[loading="lazy"]');
+    return image?.srcset && image.complete && image.naturalWidth > 0;
+  });
+  console.log("PASS legacy image loading on scroll");
   await go(legacy, formPath);
   await checkNarrow();
   // Inputs stay disabled until the form's first effect has run after hydration.
