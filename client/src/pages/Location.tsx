@@ -1,5 +1,5 @@
 import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
-import { company } from "@/config/company";
+import { company, isLive } from "@/config/company";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { ArrowRight, Building2, Clock, Compass, MapPin, Phone, Truck } from "lucide-react";
 import { Link } from "wouter";
@@ -54,37 +54,22 @@ export default function Location() {
                 <MapPin size={28} />
                 <div>
                   <strong>{company.name}</strong>
-                  <span>{company.address ?? "주소 확인 중 · 방문 전 위치를 확인해 주세요."}</span>
+                  <span>{company.address ?? "시안에는 실제 위치가 표시되지 않습니다."}</span>
                 </div>
               </div>
             </div>
 
             <div className="sj-location-card__info">
               <dl>
-                <div>
-                  <dt>
-                    <MapPin size={17} /> 사업장 소재지
-                  </dt>
-                  <dd>{company.address ?? "주소 확인 중"}</dd>
-                </div>
-                <div>
-                  <dt>
-                    <Phone size={17} /> 대표 연락처
-                  </dt>
-                  <dd>{company.phone ? <a href={"tel:" + company.phone.replace(/[^+\d]/g, "")}>{company.phone}</a> : "전화번호 확인 중"}</dd>
-                </div>
-                <div>
-                  <dt>
-                    <Clock size={17} /> 상담·업무 시간
-                  </dt>
-                  <dd>{company.hours}</dd>
-                </div>
-                <div>
-                  <dt>
-                    <Truck size={17} /> 주요 대응 권역
-                  </dt>
-                  <dd>{company.serviceRegion}</dd>
-                </div>
+                {!isLive && <div><dt>방문 안내</dt><dd>정식 오픈 후 위치와 연락처를 안내합니다.</dd></div>}
+                {isLive && <>
+                  <div><dt><MapPin size={17} /> 사업장 소재지</dt><dd>{company.address}</dd></div>
+                  {company.phone && <div><dt><Phone size={17} /> 대표 연락처</dt>
+                    <dd><a className="direct-contact" href={"tel:" + company.phone.replace(/[^+\d]/g, "")}>{company.phone}</a></dd>
+                  </div>}
+                  <div><dt><Clock size={17} /> 상담·업무 시간</dt><dd>{company.hours}</dd></div>
+                  <div><dt><Truck size={17} /> 주요 대응 권역</dt><dd>{company.serviceRegion}</dd></div>
+                </>}
               </dl>
             </div>
           </Reveal>
@@ -113,11 +98,11 @@ export default function Location() {
                 <Compass size={18} style={{ display: "inline", verticalAlign: "-3px", marginRight: "6px" }} />
                 방문 상담보다 현장 출장 실측이 먼저 필요하신가요?
               </strong>
-              <p>토목·포장·보수 공사는 현장의 지반·배수·진입폭 확인이 필수입니다. 온라인으로 현장 주소를 남겨주시면 출장 실측 일정을 조율합니다.</p>
+              <p>토목·포장·보수 공사는 현장의 지반·배수·진입폭 확인이 필수입니다. 상담 전 현장의 대략적인 위치와 방문 가능한 일정을 정리해 두세요.</p>
             </div>
             <div className="sj-cta-strip__btns">
               <Link href="/consultation" className="sj-btn sj-btn--primary">
-                출장 실측 · 상담 요청 <ArrowRight size={16} />
+                실측 상담 준비하기 <ArrowRight size={16} />
               </Link>
             </div>
           </Reveal>

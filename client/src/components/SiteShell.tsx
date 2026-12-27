@@ -1,5 +1,5 @@
 import { moveDialogFocus } from "@/lib/dialogFocus";
-import { company, businessDisplayName } from "@/config/company";
+import { company, businessDisplayName, isLive, online } from "@/config/company";
 import { InspectorLoader } from "@/components/InspectorLoader";
 import { assetPath } from "@/lib/assets";
 import { FieldImage } from "@/components/FieldImage";
@@ -408,17 +408,11 @@ export function SubLayout({ section, children }: { section: SubSectionKey; child
         <div className="sj-lnb__help">
           <span className="sj-lnb__help-tag">FIELD INQUIRY</span>
           <strong>현장 실측 · 견적 상담</strong>
-          <p>현장 주소와 필요한 공정, 참고 사진을 준비해 주시면 신속하게 검토 기준을 안내합니다.</p>
-          <dl>
-            <div>
-              <dt>대표연락처</dt>
-              <dd>{company.phone ?? "번호 확인 후 고시"}</dd>
-            </div>
-            <div>
-              <dt>운영시간</dt>
-              <dd>{company.hours}</dd>
-            </div>
-          </dl>
+          <p>현장 위치, 필요한 공정과 희망 일정을 정리해 두세요.</p>
+          {isLive && company.phone && <dl>
+            <div><dt>대표연락처</dt><dd><a className="direct-contact" href={"tel:" + company.phone.replace(/[^+\d]/g, "")}>{company.phone}</a></dd></div>
+            <div><dt>운영시간</dt><dd>{company.hours}</dd></div>
+          </dl>}
           <Link href="/consultation" className="sj-lnb__help-btn">
             온라인 상담 작성 <ArrowRight size={15} />
           </Link>
@@ -453,17 +447,11 @@ export function FloatingQuickBar() {
             </button>
           </div>
           <strong>선진건설(주) 상담 창구</strong>
-          <p>현장 위치·공종·희망 일정을 온라인으로 정리해 바로 메일 초안 또는 복사로 전달하실 수 있습니다.</p>
-          <div className="sj-floating__info">
-            <div>
-              <Phone size={15} />
-              <span>{company.phone ?? "대표번호 등록 준비 중"}</span>
-            </div>
-            <div>
-              <Mail size={15} />
-              <span>{company.email ?? "대표 이메일 등록 준비 중"}</span>
-            </div>
-          </div>
+          <p>{!isLive ? "검토용 화면입니다. 예시로 상담 초안을 작성해 볼 수 있습니다." : online ? "문의 내용을 전송한 뒤 접수번호를 확인하세요." : "상담 초안을 작성한 뒤 메일 앱이나 웹메일에서 직접 보내세요."}</p>
+          {company.phone && company.email && <div className="sj-floating__info">
+            <div><Phone size={15} /><a className="direct-contact" href={"tel:" + company.phone.replace(/[^+\d]/g, "")}>{company.phone}</a></div>
+            <div><Mail size={15} /><a className="direct-contact" href={"mailto:" + company.email}>{company.email}</a></div>
+          </div>}
           <Link href="/notices/pre-check" className="sj-floating__sublink" onClick={() => setOpen(false)}>
             <FileCheck2 size={15} /> 사전 체크리스트 먼저 보기
           </Link>
@@ -528,44 +516,30 @@ export function SiteFooter() {
         <div className="sj-footer__info-col">
           <dl className="sj-footer__ledger" aria-label="기업 기본 정보">
             <div>
-              <dt>상호(법인명)</dt>
+              <dt>{isLive ? "상호(법인명)" : "시안 상호"}</dt>
               <dd>{businessDisplayName}</dd>
             </div>
-            {company.identityVerified && <div>
-              <dt>대표자</dt>
-              <dd>{company.ceo ?? "확인 중"}</dd>
-            </div>}
-            {company.identityVerified && <div>
-              <dt>사업자등록번호</dt>
-              <dd>{company.businessNumber ?? "확인 중"}</dd>
-            </div>}
-            {company.licenseInfo && <div>
-              <dt>건설업 등록</dt>
-              <dd>{company.licenseInfo}</dd>
-            </div>}
-            <div>
-              <dt>사업장 소재지</dt>
-              <dd>{company.address ?? "주소 확인 중"}</dd>
-            </div>
-            <div>
-              <dt>대표연락처 / 이메일</dt>
-              <dd>
-                {company.phone ? <a href={"tel:" + company.phone.replace(/[^+\d]/g, "")}>{company.phone}</a> : "전화번호 확인 중"} · {company.email ? <a href={"mailto:" + company.email}>{company.email}</a> : "이메일 확인 중"}
-              </dd>
-            </div>
+            {company.ceo && <div><dt>대표자</dt><dd>{company.ceo}</dd></div>}
+            {company.businessNumber && <div><dt>사업자등록번호</dt><dd>{company.businessNumber}</dd></div>}
+            {company.licenseInfo && <div><dt>건설업 등록</dt><dd>{company.licenseInfo}</dd></div>}
+            {isLive && <div><dt>시공 가능 지역</dt><dd>{company.serviceRegion}</dd></div>}
+            {company.address && <div><dt>사업장 소재지</dt><dd>{company.address}</dd></div>}
+            {company.phone && <div><dt>대표번호</dt><dd><a href={"tel:" + company.phone.replace(/[^+\d]/g, "")}>{company.phone}</a></dd></div>}
+            {company.fax && <div><dt>팩스</dt><dd>{company.fax}</dd></div>}
+            {company.email && <div><dt>이메일</dt><dd><a href={"mailto:" + company.email}>{company.email}</a></dd></div>}
           </dl>
           <div className="sj-footer__copy">
             <small>{company.copyright}</small>
-            {(!company.identityVerified || !company.contentApproved || !company.mediaApproved) && <span>업체 확인용 시안입니다. 상호·사진·시공 범위 및 연락처는 검토 중입니다.</span>}
+            {!isLive && <span>업체 확인용 시안입니다. 실제 문의는 접수되지 않습니다.</span>}
           </div>
         </div>
 
         <div className="sj-footer__cta-col">
           <span>ONLINE CONSULTATION</span>
-          <strong>현장 실측 및 시공 문의</strong>
-          <p>{company.hours}</p>
+          <strong>{isLive ? "현장 실측 및 시공 문의" : "현장 실측 문의 준비"}</strong>
+          <p>{isLive ? company.hours : "현장 조건과 희망 일정 정리"}</p>
           <Link href="/consultation">
-            온라인 견적·상담 바로가기 <ArrowRight size={15} />
+            {isLive ? "온라인 견적·상담 바로가기" : "상담 양식 미리보기"} <ArrowRight size={15} />
           </Link>
         </div>
       </div>

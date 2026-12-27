@@ -18,3 +18,10 @@ build/
 .DS_Store
 Thumbs.db
 *.log
+
+# Approvals, local keys, SQLite journals and backups
+*.sqlite*
+*.db*
+*.key
+*.approved.json
+inbox-data/

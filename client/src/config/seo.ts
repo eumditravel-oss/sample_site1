@@ -1,6 +1,6 @@
 import { seonjinNotices } from "@/data/civilData";
 import { guides } from "@/data/guides";
-import { company } from "./company";
+import { company, isLive, online } from "./company";
 
 /**
  * ============================================================================
@@ -14,6 +14,7 @@ export const seoConfig = {
   // Use VITE_SITE_URL to move both the paths and the metadata.
   siteUrl:
     (import.meta.env.VITE_SITE_URL || "https://eumditravel-oss.github.io/sample_site1/").replace(/\/+$/, "") + "/",
+  isLive,
   siteName: company.name,
   locale: "ko_KR",
   language: "ko",
@@ -115,9 +116,11 @@ export const seoPages: Record<string, SeoPageEntry> = {
     indexable: true,
   },
   "/consultation": {
-    title: "공사 견적 및 실측 문의 초안 작성",
-    description:
-      "공사 위치, 공정, 착수 희망 시기와 문의 내용을 한 번에 정리하세요. 작성한 내용을 복사하거나 기기의 이메일 앱에서 확인한 뒤 직접 보낼 수 있습니다.",
+    title: online ? "공사 견적 및 실측 문의" : "공사 견적 및 실측 문의 초안",
+    description: online
+      ? "시공 위치와 공종, 희망 일정과 문의 내용을 정리해 담당자에게 보내세요. 접수가 완료되면 접수번호를 확인할 수 있습니다."
+      : isLive ? "검토에 필요한 위치, 공종과 희망 일정 등을 정리하세요. 내용을 복사하거나 메일 앱으로 옮겨 확인 후 직접 발송할 수 있습니다."
+        : "공종과 희망 일정 등을 정리하고 예시로 문의 초안을 미리 볼 수 있는 검토용 화면입니다. 이 화면에서는 실제 문의를 접수하지 않습니다.",
     keywords: ["선진건설 상담신청", "토목공사견적문의", "경계석견적", "보도블록시공문의"],
     heading: "온라인상담",
     breadcrumb: "온라인상담",
@@ -126,7 +129,7 @@ export const seoPages: Record<string, SeoPageEntry> = {
   "/privacy": {
     title: "개인정보처리방침",
     description:
-      "문의 초안이 작성되는 위치와 이메일 앱·클립보드로 전달되는 과정, 개인정보 처리방침의 등록 상태를 확인할 수 있습니다.",
+      "문의 작성, 복사, 저장과 전달 과정에서 처리하는 정보와 이용 목적, 보관 기준 및 개인정보 관련 문의 방법을 안내합니다.",
     keywords: ["선진건설 개인정보처리방침"],
     heading: "개인정보처리방침",
     breadcrumb: "개인정보처리방침",
@@ -134,7 +137,7 @@ export const seoPages: Record<string, SeoPageEntry> = {
   },
   "/terms": {
     title: "이용약관",
-    description: "웹사이트의 공사 안내와 자료를 이용하는 방법 및 정식 이용 조건의 등록 상태를 확인할 수 있습니다.",
+    description: "공사 안내와 사진, 문의 작성 도구의 이용 범위 및 이용자와 회사가 지켜야 하는 사항을 확인하세요.",
     keywords: ["선진건설 이용약관"],
     heading: "이용약관",
     breadcrumb: "이용약관",
@@ -187,24 +190,27 @@ export function seoForPath(path: string) {
   const url = canonicalPath === "/" ? siteUrl : `${siteUrl}${canonicalPath.slice(1)}/`;
   const ogImageUrl = `${siteUrl}${seoConfig.ogImage}`;
   const robots =
-    page.indexable && !isAlias
+    isLive && page.indexable && !isAlias
       ? "index,follow,max-image-preview:large,max-snippet:-1"
-      : page.indexable
+      : isLive && page.indexable
         ? "index,follow"
         : "noindex,follow";
   return {
     ...page,
+    indexable: isLive && page.indexable && !isAlias,
     routePath: normalized,
     canonicalPath,
     url,
     ogImageUrl,
     robots,
     keywordString: [...new Set([company.name, ...page.keywords])].join(", "),
-    pageTitle: `${page.title} | ${company.name}`,
+    socialType: seonjinNotices.some(item => "/notices/" + item.slug === canonicalPath) ? "article" : "website",
+    pageTitle: `${page.title} | ${company.name}${isLive ? "" : " · 시안"}`,
   };
 }
 
 export function indexableRoutes() {
+  if (!isLive) return [];
   return Object.entries(seoPages)
     .filter(([, entry]) => entry.indexable)
     .map(([route]) => route);
@@ -224,11 +230,13 @@ export function structuredData(page: NonNullable<ReturnType<typeof seoForPath>>)
       name: company.name,
       legalName: company.legalName,
       alternateName: company.nameEn,
+      areaServed: company.serviceRegion,
       url: siteUrl,
       logo: siteUrl + "seonjin-logo.png",
       image: page.ogImageUrl,
       ...(company.phone && { telephone: company.phone }),
       ...(company.email && { email: company.email }),
+      ...(company.fax && { faxNumber: company.fax }),
       ...(company.address && {
         address: { "@type": "PostalAddress", streetAddress: company.address, addressCountry: "KR" },
       }),
@@ -254,6 +262,18 @@ export function structuredData(page: NonNullable<ReturnType<typeof seoForPath>>)
     inLanguage: "ko-KR",
     isPartOf: { "@id": siteId },
     ...(approved && { about: { "@id": orgId } }),
+    ...(approved && guide && {
+      mainEntity: {
+        "@type": "Service",
+        "@id": page.url + "#service",
+        url: page.url,
+        name: guide.heading,
+        serviceType: guide.heading,
+        description: guide.lead,
+        areaServed: company.serviceRegion,
+        provider: { "@id": orgId },
+      },
+    }),
     ...(post && {
       mainEntity: {
         "@type": "Article",
@@ -265,7 +285,7 @@ export function structuredData(page: NonNullable<ReturnType<typeof seoForPath>>)
         description: post.summary,
         articleBody: [...post.body, post.checkTitle, ...post.checks].join("\n"),
         ...(post.date && { datePublished: post.date }),
-        ...(approved && { author: { "@id": orgId } }),
+        ...(approved && { author: { "@id": orgId }, publisher: { "@id": orgId } }),
       },
     }),
     ...(!isHome && { breadcrumb: { "@id": crumbId } }),

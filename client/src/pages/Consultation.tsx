@@ -1,23 +1,30 @@
 import { DraftTools, useReturnToDraft } from "@/components/DraftTools";
-import { prepareText, validateDraft, openDraft } from "@/lib/draft";
+import { useDelivery } from "@/hooks/useDelivery";
+import { DeliveryHeader, DeliveryFeedback } from "@/components/Delivery";
+import { prepareText } from "@/lib/draft";
 import { Reveal, SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
-import { company } from "@/config/company";
+import {
+  company,
+  collectionFields,
+  communication,
+  delivery,
+  isLive,
+  online,
+  retention,
+} from "@/config/company";
 import { initialDraft, useConsultationDraft, type ConsultationDraft } from "@/context/ConsultationDraft";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { ArrowUpRight, Copy, Mail, Send, ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { ArrowUpRight, Copy, Eye, Send, ShieldCheck } from "lucide-react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { Link } from "wouter";
 
 export default function Consultation() {
   usePageMeta(
-    "온라인 견적·상담 신청",
+    "견적·상담 작성",
     "현장 위치, 필요 공정, 희망 일정을 정리해 안전하게 문의 초안을 작성하는 선진건설(주) 온라인상담",
   );
   const { draft, setDraft, scrollPosition } = useConsultationDraft();
-  const copyVersion = useRef(0);
-  const [fallback, setFallback] = useState(false);
   const [ready, setReady] = useState(false);
-  const [feedback, setFeedback] = useState("");
 
   useEffect(() => {
     setReady(true);
@@ -26,11 +33,14 @@ export default function Consultation() {
   useReturnToDraft(scrollPosition);
 
   const updateField =
-    (key: keyof Pick<ConsultationDraft, "applicantName" | "phone" | "location" | "workType" | "schedule" | "title" | "message">) =>
+    (
+      key: keyof Pick<
+        ConsultationDraft,
+        "applicantName" | "phone" | "location" | "workType" | "schedule" | "title" | "message"
+      >,
+    ) =>
     (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-      ++copyVersion.current;
-      setFeedback("");
-      setFallback(false);
+      result.reset();
       const val = e.currentTarget.value;
       setDraft((prev) => ({ ...prev, [key]: val }));
     };
@@ -45,33 +55,19 @@ export default function Consultation() {
     ["상세 문의 내용", draft.message],
   ]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    ++copyVersion.current;
-    if (!validateDraft(event.currentTarget)) return;
-    if (!draft.agreed) { setFeedback("이메일 초안 작성 전 안내를 확인해 주세요."); return; }
-    const result = openDraft("[시공상담] " + draft.title, text);
-    setFallback(result.fallback);
-    setFeedback(result.note);
+  const clear = () => {
+    setDraft(initialDraft);
+    scrollPosition.current = null;
   };
-
-  const handleCopy = async () => {
-    if (!text) {
-      setFeedback("복사할 내용이 없습니다. 문의 항목을 하나 이상 입력해 주세요.");
-      return;
-    }
-    const version = ++copyVersion.current;
-    try {
-      await navigator.clipboard.writeText(text);
-      if (version !== copyVersion.current) return;
-      setFallback(false);
-      setFeedback("입력한 내용을 클립보드에 복사했습니다. 받는 사람과 첨부 자료를 확인한 뒤 직접 보내세요.");
-    } catch {
-      if (version !== copyVersion.current) return;
-      setFallback(true);
-      setFeedback("클립보드 복사에 실패했습니다. 아래 초안을 선택해 직접 복사해 주세요.");
-    }
-  };
+  const result = useDelivery(text, "[시공상담] " + draft.title, clear);
+  const disabled = !ready || result.pending;
+  const hasData = ready && Object.values(draft).some(Boolean);
+  const label = online ? "문의 접수" : isLive ? "메일 앱에서 초안 열기" : "작성 내용 미리보기";
+  const agreement = online
+    ? "[필수] 개인정보 수집 및 이용에 동의합니다."
+    : isLive
+      ? "[필수] 안내를 확인했습니다. 초안은 메일 앱에서 직접 발송합니다."
+      : "[필수] 실제 개인정보를 입력하지 않았으며, 미리보기임을 확인했습니다.";
 
   return (
     <SiteFrame>
@@ -79,42 +75,72 @@ export default function Consultation() {
         eyebrow="ONLINE CONSULTATION"
         title="온라인상담"
         description="현장 위치와 필요한 공정을 정리해 실측 및 견적 문의를 준비하세요."
-        crumbs="온라인상담 / 온라인 견적·상담 신청"
+        crumbs="온라인상담 / 견적·상담 작성"
         image="/seonjin-01.jpg"
       />
 
       <SubLayout section="consultation">
         <article className="sj-article">
           <Reveal className="sj-article__header">
-            <span className="sj-eyebrow">INQUIRY DRAFT</span>
+            <span className="sj-eyebrow">{online ? "INQUIRY" : "INQUIRY DRAFT"}</span>
             <h2>
               현장 여건을 정리해
               <br />
-              <em>신속한 견적·실측 검토</em>를 요청하세요.
+              <em>견적·실측 상담</em>을 준비하세요.
             </h2>
-            <p>
-              이 화면은 문의 초안을 작성하는 곳입니다. 사이트에서 자동 접수되지 않으며, 이메일 앱이나 웹메일에서 직접 보내야 합니다. 새로고침하면 작성 중인 내용은 사라집니다.
-            </p>
+            <p>{communication} 새로고침하면 작성 중인 내용은 사라집니다.</p>
           </Reveal>
 
           <noscript>
             <div className="sj-notice-callout">
-              <p>온라인 상담 초안 생성 기능은 브라우저의 자바스크립트 활성화가 필요합니다.</p>
+              <p>문의 양식을 이용하려면 브라우저에서 자바스크립트를 켜 주세요.</p>
             </div>
           </noscript>
 
-          <form className="sj-consult-form" onSubmit={handleSubmit}>
-            {!company.email && <p className="draft-status">수신 이메일 확인 중 · 실제 개인정보 입력은 수신처가 확인된 뒤에 해 주세요.</p>}
+          <form
+            autoComplete={isLive ? "on" : "off"}
+            className="sj-consult-form"
+            data-delivery={delivery}
+            data-policy={online ? company.policyEffectiveDate : undefined}
+            data-days={online ? company.inboxDays : undefined}
+            aria-busy={result.pending}
+            onSubmit={result.submit}
+          >
+            <DeliveryHeader
+              ready={!disabled}
+              hasData={hasData}
+              fill={() => {
+                result.forget();
+                document
+                  .getElementById("draft-privacy")
+                  ?.closest("form")
+                  ?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input,textarea")
+                  .forEach((el) => el.setCustomValidity(""));
+                setDraft({
+                  ...initialDraft,
+                  applicantName: "예시 관리사무소",
+                  phone: "000-0000-0000",
+                  location: "예시 단지 정문 앞",
+                  workType: "보행환경·블록 포장 정비",
+                  schedule: "일정 미정 (실측 후 결정)",
+                  title: "보도블록 보수 범위 문의",
+                  message:
+                    "정문 앞 약 12m 구간에 침하가 있습니다. 현장 실측 전에 어떤 사진과 치수를 준비해야 할까요?",
+                });
+                requestAnimationFrame(() => document.getElementById("sj-name")?.focus());
+              }}
+            />
             <div className="sj-consult-form__grid">
               <div>
                 <label htmlFor="sj-name">성함 / 업체(단지)명 *</label>
                 <input
                   id="sj-name"
                   name="applicantName"
+                  maxLength={80}
                   required
-                  disabled={!ready}
-                  autoComplete="name"
-                  placeholder="예: 홍길동 / OO아파트 관리사무소"
+                  disabled={disabled}
+                  autoComplete={isLive ? "name" : "off"}
+                  placeholder={isLive ? "이름 또는 업체명" : "예시 관리사무소"}
                   value={draft.applicantName}
                   onChange={updateField("applicantName")}
                 />
@@ -128,9 +154,9 @@ export default function Consultation() {
                   type="tel"
                   maxLength={25}
                   required
-                  disabled={!ready}
-                  autoComplete="tel"
-                  placeholder="예: 010-1234-5678 또는 일반전화"
+                  disabled={disabled}
+                  autoComplete={isLive ? "tel" : "off"}
+                  placeholder={isLive ? "지역번호 포함 7~15자리" : "000-0000-0000"}
                   value={draft.phone}
                   onChange={updateField("phone")}
                 />
@@ -141,9 +167,10 @@ export default function Consultation() {
                 <input
                   id="sj-location"
                   name="location"
+                  maxLength={255}
                   required
-                  disabled={!ready}
-                  placeholder="시·군·구 및 도로명/지번 주소 (개략 위치 가능)"
+                  disabled={disabled}
+                  placeholder="시·군·구 등 대략적인 위치"
                   value={draft.location}
                   onChange={updateField("location")}
                 />
@@ -155,7 +182,7 @@ export default function Consultation() {
                   id="sj-worktype"
                   name="workType"
                   required
-                  disabled={!ready}
+                  disabled={disabled}
                   value={draft.workType}
                   onChange={updateField("workType")}
                 >
@@ -163,9 +190,15 @@ export default function Consultation() {
                     공정 유형을 선택하세요
                   </option>
                   <option value="경계·도로 구조물 시공">경계·도로 구조물 시공 (경계석·연석·낮춤)</option>
-                  <option value="보행환경·블록 포장 정비">보행환경·블록 포장 정비 (보도·투수·점자블록)</option>
-                  <option value="우수·배수로 및 관로 부대토목">우수·배수로 및 관로 부대토목 (측구·그레이팅)</option>
-                  <option value="외부 기반시설·옹벽 유지보수">외부 기반시설·옹벽 유지보수 (보강토·석축·보수)</option>
+                  <option value="보행환경·블록 포장 정비">
+                    보행환경·블록 포장 정비 (보도·투수·점자블록)
+                  </option>
+                  <option value="우수·배수로 및 관로 부대토목">
+                    우수·배수로 및 관로 부대토목 (측구·그레이팅)
+                  </option>
+                  <option value="외부 기반시설·옹벽 유지보수">
+                    외부 기반시설·옹벽 유지보수 (보강토·석축·보수)
+                  </option>
                   <option value="복합 공정 · 현장 진단 요청">복합 공정 · 현장 방문 진단 요청</option>
                 </select>
               </div>
@@ -176,7 +209,7 @@ export default function Consultation() {
                   id="sj-schedule"
                   name="schedule"
                   required
-                  disabled={!ready}
+                  disabled={disabled}
                   value={draft.schedule}
                   onChange={updateField("schedule")}
                 >
@@ -195,9 +228,10 @@ export default function Consultation() {
                 <input
                   id="sj-title"
                   name="title"
+                  maxLength={160}
                   required
-                  disabled={!ready}
-                  placeholder="예: 단지 내 보도블록 침하 보수 및 배수 측구 정비 문의"
+                  disabled={disabled}
+                  placeholder="예: 보도블록 보수 문의"
                   value={draft.title}
                   onChange={updateField("title")}
                 />
@@ -212,12 +246,15 @@ export default function Consultation() {
                   rows={6}
                   maxLength={4000}
                   required
-                  disabled={!ready}
+                  disabled={disabled}
                   placeholder="대략적인 작업 길이(m)나 면적(㎡), 파손 상태, 장비 진입 가능 여부 등을 적어주시면 더욱 정확한 안내가 가능합니다."
                   value={draft.message}
                   onChange={updateField("message")}
                 />
-                <span id="draft-count" className={draft.message.length >= 3800 ? "draft-count is-long" : "draft-count"}>
+                <span
+                  id="draft-count"
+                  className={draft.message.length >= 3800 ? "draft-count is-long" : "draft-count"}
+                >
                   {draft.message.length.toLocaleString("ko-KR")} / 4,000자
                 </span>
               </div>
@@ -230,23 +267,31 @@ export default function Consultation() {
                 <strong>문의 작성과 개인정보 처리 안내</strong>
               </div>
               <div className="sj-table-wrap">
-                <table className="sj-spec-table" aria-label="온라인상담 개인정보 수집·이용 고지">
+                <table className="sj-spec-table" aria-label="온라인상담 작성과 개인정보 처리 안내">
                   <tbody>
                     <tr>
-                      <th scope="row">수집·이용 목적</th>
-                      <td>공사 견적·실측 문의 내용 확인, 현장 검토 및 회신 연락</td>
+                      <th scope="row">{isLive ? "수집·이용 목적" : "작성 목적"}</th>
+                      <td>
+                        {isLive
+                          ? "공사 견적·실측 문의 내용 확인, 현장 검토 및 회신 연락"
+                          : "상담 양식 작성 연습과 미리보기"}
+                      </td>
                     </tr>
                     <tr>
-                      <th scope="row">수집 항목</th>
-                      <td>성함·업체명, 연락처, 위치, 희망 공정과 일정, 제목·내용, 이메일 발송 시 발신 주소</td>
+                      <th scope="row">{isLive ? "수집 항목" : "작성 항목"}</th>
+                      <td>{collectionFields}</td>
                     </tr>
                     <tr>
-                      <th scope="row">보유 및 이용기간</th>
-                      <td>양식은 사이트 서버에 저장되지 않습니다. {company.retentionNotice ?? "이메일 수신처의 보관·삭제 기준은 확인 중입니다."}</td>
+                      <th scope="row">{isLive ? "보유 및 이용기간" : "저장 여부"}</th>
+                      <td>{retention}</td>
                     </tr>
                     <tr>
                       <th scope="row">선택 안내</th>
-                      <td>안내를 확인하지 않으면 이메일 초안이 열리지 않습니다. 작성한 내용은 직접 복사할 수 있습니다.</td>
+                      <td>
+                        {online
+                          ? "동의를 거부할 수 있으며 이 경우 온라인 접수가 제한됩니다."
+                          : "안내 확인 전에도 내용을 복사하거나 기기에 저장할 수 있습니다."}
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -257,60 +302,54 @@ export default function Consultation() {
                   id="sj-agree"
                   type="checkbox"
                   required
-                  disabled={!ready}
+                  disabled={disabled}
                   checked={draft.agreed}
                   onChange={(e) => {
+                    result.reset();
                     const checked = e.currentTarget.checked;
                     setDraft((p) => ({ ...p, agreed: checked }));
                   }}
                 />
                 <div>
-                  <label htmlFor="sj-agree">
-                    [필수] 개인정보 처리 안내를 확인했습니다. 이메일 초안은 수신자 확인 후 직접 발송합니다.
-                  </label>
-                  <Link id="draft-privacy" href="/privacy" onClick={(event) => {
-                    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) scrollPosition.current = window.scrollY;
-                  }}>
+                  <label htmlFor="sj-agree">{agreement}</label>
+                  <Link
+                    id="draft-privacy"
+                    href="/privacy"
+                    onClick={(event) => {
+                      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+                        scrollPosition.current = window.scrollY;
+                    }}
+                  >
                     개인정보 처리 안내 보기 <ArrowUpRight size={14} />
                   </Link>
                 </div>
               </div>
             </div>
 
-            {!company.email && (
-              <p className="sj-consult-form__info">
-                <Mail size={16} /> 메일 앱이 열리면 확인된 수신 주소를 직접 입력해 주세요. 웹메일에서는 ‘상담 내용 복사’를 이용하세요.
-              </p>
-            )}
-
             <div className="sj-consult-form__actions">
-              <button type="submit" className="sj-btn sj-btn--primary" disabled={!ready}>
-                <Send size={16} /> 이메일 상담 초안 열기
+              <button type="submit" className="sj-btn sj-btn--primary" disabled={disabled}>
+                {isLive ? <Send size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                {result.pending ? "전송 중" : label}
               </button>
-              <button type="button" className="sj-btn sj-btn--outline" disabled={!ready} onClick={handleCopy}>
-                <Copy size={16} /> 상담 내용 복사
+              <button
+                type="button"
+                className="sj-btn sj-btn--outline copy-draft"
+                disabled={disabled}
+                onClick={result.copy}
+              >
+                <Copy size={16} aria-hidden="true" /> 상담 내용 복사
               </button>
             </div>
-
+            <DeliveryFeedback text={text} result={result} />
             <DraftTools
-              text={ready ? text : ""}
-              hasData={ready && Object.values(draft).some(Boolean)}
-              announce={note => { ++copyVersion.current; setFeedback(note); }}
+              text={disabled ? "" : text}
+              hasData={!disabled && hasData}
+              announce={(note, scroll) => result.inform(note, false, scroll)}
               onClear={() => {
-                setDraft(initialDraft);
-                setFallback(false);
-                scrollPosition.current = null;
+                result.forget();
+                clear();
               }}
             />
-            {feedback && (
-              <output className="sj-consult-form__output" aria-live="polite">
-                {feedback}
-              </output>
-            )}
-            {fallback && <div className="draft-fallback is-wide">
-              <label htmlFor="draft-text">복사용 문의 초안</label>
-              <textarea readOnly id="draft-text" value={text} rows={8} onFocus={event => event.currentTarget.select()} />
-            </div>}
           </form>
         </article>
       </SubLayout>

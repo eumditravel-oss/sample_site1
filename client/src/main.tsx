@@ -5,6 +5,7 @@ import "./seonjin.css";
 
 import "./guides.css";
 import "./reading.css";
+import "./delivery.css";
 
 const root = document.getElementById("root")!;
 if (root.hasChildNodes()) hydrateRoot(root, <App />);

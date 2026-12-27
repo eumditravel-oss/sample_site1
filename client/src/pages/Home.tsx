@@ -1,6 +1,6 @@
 import { DetailDialog } from "@/components/DetailDialog";
 import { validateDraft } from "@/lib/draft";
-import { company } from "@/config/company";
+import { company, isLive } from "@/config/company";
 import { Reveal, SiteFrame } from "@/components/SiteShell";
 import { useConsultationDraft } from "@/context/ConsultationDraft";
 import { civilScopes, seonjinNotices, techArchiveItems, type CivilScopeItem } from "@/data/civilData";
@@ -68,7 +68,7 @@ const workflowSteps = [
     step: "STEP 01",
     en: "INQUIRY",
     title: "현장 문의 준비",
-    desc: "현장 위치, 공정, 수량과 희망 일정을 정리해 이메일 초안을 작성합니다.",
+    desc: "현장 위치, 공정, 수량과 희망 일정을 정리해 문의 내용을 작성합니다.",
     href: "/consultation",
   },
   {
@@ -485,7 +485,7 @@ export default function Home() {
                 </Link>
               </div>
               <p className="sj-desk-panel__desc">
-                입력한 내용은 다음 상담 화면으로 이어집니다. {!company.email && "수신처가 확인되기 전에는 예시 값만 입력해 주세요."}
+                입력한 내용은 다음 상담 화면으로 이어집니다. {!isLive && "검토용 시안입니다. 실제 개인정보 대신 예시만 입력하세요."}
               </p>
               <form className="sj-quick-form sj-js-only" onSubmit={handleQuickConsult}>
                 <div>
@@ -493,9 +493,10 @@ export default function Home() {
                   <input
                     disabled={!ready}
                     id="quick-name"
-                    autoComplete="name"
+                    maxLength={80}
+                    autoComplete={isLive ? "name" : "off"}
                     required
-                    placeholder="예: 김선진 / OO관리사무소"
+                    placeholder={isLive ? "이름 또는 업체명" : "예시 관리사무소"}
                     value={draft.applicantName}
                     onChange={(event) => { const value = event.currentTarget.value; setDraft(p => ({ ...p, applicantName: value })); }}
                   />
@@ -506,10 +507,10 @@ export default function Home() {
                     disabled={!ready}
                     id="quick-phone"
                     maxLength={25}
-                    autoComplete="tel"
+                    autoComplete={isLive ? "tel" : "off"}
                     type="tel"
                     required
-                    placeholder="연락 가능한 전화번호"
+                    placeholder={isLive ? "연락 가능한 전화번호" : "000-0000-0000"}
                     value={draft.phone}
                     onChange={(event) => { const value = event.currentTarget.value; setDraft(p => ({ ...p, phone: value })); }}
                   />
@@ -519,8 +520,10 @@ export default function Home() {
                   <input
                     disabled={!ready}
                     id="quick-loc"
+                    maxLength={255}
+                    autoComplete="off"
                     required
-                    placeholder="시·군·구 또는 현장 주소"
+                    placeholder={isLive ? "시·군·구 또는 현장 주소" : "예시 단지 정문"}
                     value={draft.location}
                     onChange={(event) => { const value = event.currentTarget.value; setDraft(p => ({ ...p, location: value })); }}
                   />

@@ -1,3 +1,4 @@
+import { testDelivery, testEndpoint } from "./verify-delivery.mjs";
 import { verifyRecovery } from "./verify-recovery.mjs";
 const formPath = "consultation/",
   firstInput = "#sj-name",
@@ -31,6 +32,7 @@ const types = {
   txt: "text/plain",
 };
 const server = createServer((req, res) => {
+  if (req.url === "/api/inquiries" && testEndpoint.handle) return testEndpoint.handle(req, res);
   try {
     const { pathname, search } = new URL(req.url, "http://localhost");
     if (!pathname.startsWith(prefix)) throw Error("Unexpected base");
@@ -209,6 +211,7 @@ try {
     await p.waitForFunction((c) => document.querySelector("link[rel=canonical]")?.href === c, canonical);
     assert.equal(await p.locator("link[hreflang=ko]").getAttribute("href"), canonical, route);
     assert.equal(await p.locator("main h1").count(), 1, route);
+    assert.equal(await p.locator("meta[name=robots]").getAttribute("content"), html.match(/<meta name="robots" content="([^"]+)"/)[1], route + " robots");
     assert.ok(await p.locator("main h1").isVisible(), route);
     assert.ok(
       await p.evaluate(() =>
@@ -399,7 +402,7 @@ try {
   const urls = [];
   p.on("request", (r) => urls.push(r.url()));
   const form = p.locator("main form"),
-    copy = form.locator("button[type=button]").first();
+    copy = form.locator(".copy-draft");
   await copy.click();
   assert.ok((await form.locator("output").innerText()).includes("복사할 내용이 없습니다"));
   await p.locator(firstInput).fill(marker);
@@ -446,13 +449,10 @@ try {
   await form.locator("input[type=checkbox]").check();
   await form.locator("button[type=submit]").click();
   assert.ok(await form.locator("input[type=tel]").evaluate((el) => !el.validity.valid));
-  await form.locator("input[type=tel]").fill("000-0000-0000");
-  await form.locator("button[type=submit]").click();
-  await p.locator("#draft-text").waitFor();
-  assert.ok((await p.locator("#draft-text").inputValue()).includes(long.trim()));
-  assert.ok((await form.locator("output").innerText()).includes("길어"));
+  await testDelivery({p, form, base, marker, long, firstInput, formPath});
   assert.equal(await p.evaluate(() => window.testCopies.length), 2, "no copy on submit");
   assert.ok(!urls.some((url) => url.includes(marker)) && !p.url().includes(marker));
+  if ((await form.getAttribute("data-delivery")) === "preview") assert.ok(urls.every(url => !url.includes("/api/inquiries") && !url.startsWith("mailto:")));
   await p.reload({ waitUntil: "load" });
   assert.equal(await p.locator(firstInput).inputValue(), "");
   assert.ok(!(await form.locator("input[type=checkbox]").isChecked()));
@@ -532,7 +532,7 @@ try {
   }
   await go(p);
   await p.locator("#quick-name").fill(marker);
-  await p.locator("#quick-phone").fill("000-0000-0000");
+  await p.locator("#quick-phone").fill("02-000-1234");
   await p.locator("#quick-loc").fill("검사");
   await p.locator(".sj-quick-form button").click();
   await p.waitForURL(base + formPath);

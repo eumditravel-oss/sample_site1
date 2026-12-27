@@ -92,28 +92,28 @@ export default function Company() {
                     <th scope="row">영문 상호</th>
                     <td>{company.nameEn}</td>
                   </tr>
-                  <tr>
+                  {company.ceo && <tr>
                     <th scope="row">대표자</th>
-                    <td>{company.ceo ?? "확인 중"}</td>
-                  </tr>
-                  <tr>
+                    <td>{company.ceo}</td>
+                  </tr>}
+                  {company.businessNumber && <tr>
                     <th scope="row">사업자<wbr />등록번호</th>
-                    <td>{company.businessNumber ?? "확인 중"}</td>
-                  </tr>
+                    <td>{company.businessNumber}</td>
+                  </tr>}
                   <tr>
                     <th scope="row">주력 시공분야</th>
                     <td>
                       경계·도로 구조물 시공 / 보행로·투수·점자블록 포장 / 우수·배수로(U형 측구·그레이팅) 정비 / 보강토 옹벽·석축 및 외부시설 유지보수
                     </td>
                   </tr>
-                  <tr>
+                  {company.licenseInfo && <tr>
                     <th scope="row">건설업 등록현황</th>
-                    <td>{company.licenseInfo ?? "등록 정보 확인 중"}</td>
-                  </tr>
-                  <tr>
+                    <td>{company.licenseInfo}</td>
+                  </tr>}
+                  {company.address && <tr>
                     <th scope="row">사업장 소재지</th>
-                    <td>{company.address ?? "주소 확인 중"}</td>
-                  </tr>
+                    <td>{company.address}</td>
+                  </tr>}
                 </tbody>
               </table>
             </div>

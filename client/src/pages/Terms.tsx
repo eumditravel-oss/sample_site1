@@ -1,6 +1,6 @@
 import { PolicyPreview } from "@/components/PolicyPreview";
 import { SiteFrame, SubLayout, SubPageBanner } from "@/components/SiteShell";
-import { company, policiesApproved } from "@/config/company";
+import { company, policiesApproved, online } from "@/config/company";
 import { usePageMeta } from "@/hooks/usePageMeta";
 
 export default function Terms() {
@@ -41,7 +41,7 @@ function ApprovedText() {
             <ul>
               <li>회사 소개, 오시는 길 및 주요 시공 대응 권역 안내</li>
               <li>도로경계·보행포장·배수로·외부시설 보수 등 전문 공정 범위 및 기술 기준 안내</li>
-              <li>상담 전 자가 체크리스트 및 이메일·클립보드 기반 온라인 상담 초안 작성 도구 제공</li>
+              <li>상담 전 체크리스트와 문의 내용 작성, 복사, 저장 및 {online ? "온라인 접수" : "메일 초안 작성"}</li>
             </ul>
           </section>
 
@@ -72,7 +72,7 @@ function ApprovedText() {
           <section className="sj-legal__clause">
             <h2>제7조 (면책사항)</h2>
             <p>
-              회사는 천재지변, 통신망·호스팅 설비 장애 등 불가항력으로 인한 서비스 중단에 대해 책임을 지지 않으며, 이용자 기기의 외부 이메일 클라이언트 설정 오류로 인한 메일 미발송에 대해서는 이용자 본인의 발송 확인이 필요합니다.
+              {online ? "접수번호가 표시되면 상담 요청이 접수된 것입니다. 공사 일정이나 계약이 확정된 것은 아닙니다." : "문의 초안은 작성자가 이메일 프로그램에서 직접 발송해야 하며 보낸편지함에서 전송 상태를 확인할 수 있습니다."}
             </p>
           </section>
 
