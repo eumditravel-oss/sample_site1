@@ -381,6 +381,18 @@ try {
   await p.waitForFunction(
     () => document.querySelector('button[aria-label*="슬라이드 자동"]')?.getAttribute("aria-pressed") === "true",
   );
+  const heroControls = p.locator(".sj-hero__controls button:visible");
+  for (const [width, height] of [[280, 570], [320, 460], [360, 653], [381, 580], [390, 664], [480, 540], [720, 720]]) {
+    await p.setViewportSize({ width, height });
+    await waitFrames(p);
+    assert.ok(await heroControls.count() >= 3);
+    for (const button of await heroControls.all()) {
+      await checkBox(button, "slide control at " + width);
+      await visibleInViewport(button);
+    }
+  }
+  await p.setViewportSize(mobile);
+  console.log("PASS first-screen slideshow controls on short phones and folds");
   await next.click();
   await p.waitForFunction(
     () =>
