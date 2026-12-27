@@ -463,7 +463,7 @@ export default function Home() {
               <ul className="sj-desk-notices">
                 {seonjinNotices.map((post) => (
                   <li key={post.id}>
-                    <Link href={"/notices#" + post.id}>
+                    <Link data-has-date={!!post.date} href={"/notices#" + post.id}>
                       <span className="sj-desk-notices__badge">{post.badge}</span>
                       <strong>{post.title}</strong>
                       {post.date && <time dateTime={post.date}>{post.date}</time>}

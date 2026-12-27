@@ -1,4 +1,5 @@
-import { moveDialogFocus } from "@/lib/dialogFocus";
+import { createPortal } from "react-dom";
+import { isolateOverlay, moveDialogFocus } from "@/lib/dialogFocus";
 import { X } from "lucide-react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
@@ -10,18 +11,22 @@ export function DetailDialog({ titleId, caption, onClose, children }: DetailProp
   useLayoutEffect(() => {
     const node = dialog.current!;
     const opener = document.activeElement;
-    const overflow = document.body.style.overflow;
-    node.showModal();
-    document.body.style.overflow = "hidden";
-    close.current?.focus({ preventScroll: true });
+    const native = typeof node.showModal === "function" && typeof node.close === "function";
+    if (native) node.showModal();
+    else {
+      node.setAttribute("role", "dialog");
+      node.setAttribute("open", "");
+    }
+    const release = isolateOverlay(node, close.current);
     return () => {
-      node.close();
-      document.body.style.overflow = overflow;
+      release();
+      if (native) node.close();
+      else node.removeAttribute("open");
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
   }, []);
 
-  return (
+  return createPortal(
     <dialog
       ref={dialog}
       className="sj-modal-backdrop"
@@ -35,6 +40,11 @@ export function DetailDialog({ titleId, caption, onClose, children }: DetailProp
         if (event.target === event.currentTarget) onClose();
       }}
       onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose();
+          return;
+        }
         if (event.key !== "Tab" || event.ctrlKey || event.altKey || event.metaKey) return;
         event.preventDefault();
         moveDialogFocus(event.currentTarget, event.shiftKey);
@@ -49,6 +59,7 @@ export function DetailDialog({ titleId, caption, onClose, children }: DetailProp
         </div>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

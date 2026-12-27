@@ -1,4 +1,4 @@
-import { moveDialogFocus } from "@/lib/dialogFocus";
+import { isolateOverlay, moveDialogFocus } from "@/lib/dialogFocus";
 import { company, businessDisplayName, isLive, online } from "@/config/company";
 import { InspectorLoader } from "@/components/InspectorLoader";
 import { assetPath } from "@/lib/assets";
@@ -148,15 +148,10 @@ export function SiteHeader() {
   useLayoutEffect(() => {
     if (!mobileOpen) return;
     const menu = drawerRef.current;
-    const root = document.getElementById("root");
     if (!menu) return;
 
     const prevFocus = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    const prevInert = root?.inert ?? false;
-    if (root) root.inert = true;
-    document.body.style.overflow = "hidden";
-    closeBtnRef.current?.focus({ preventScroll: true });
+    const release = isolateOverlay(menu, closeBtnRef.current);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -171,8 +166,7 @@ export function SiteHeader() {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      if (root) root.inert = prevInert;
-      document.body.style.overflow = prevOverflow;
+      release();
       const target = menuBtnRef.current?.isConnected ? menuBtnRef.current : prevFocus;
       target?.focus({ preventScroll: true });
     };

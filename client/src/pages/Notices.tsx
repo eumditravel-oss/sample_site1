@@ -63,6 +63,7 @@ export default function Notices() {
                     <button
                       type="button"
                       className="sj-notice-item__head"
+                      data-has-date={!!post.date}
                       disabled={!ready}
                       aria-expanded={ready ? isOpen : undefined}
                       aria-controls={`sj-notice-panel-${post.id}`}
